@@ -108,13 +108,6 @@ func attemptLogin(res http.ResponseWriter, req *http.Request, _ User) {
 		SameSite: http.SameSite(http.SameSiteStrictMode),
 	}
 	http.SetCookie(res, cookie)
-	data.User, err = getUserByEmail(email)
-	if err != nil {
-		var e Error
-		data.User = GuestUser
-		data.Error = e.Consume(err)
-		respondView(res, "user_register_view", data)
-	}
 	respondView(res, "index_view", data)
 }
 
