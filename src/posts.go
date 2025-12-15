@@ -139,7 +139,6 @@ func createPostView(res http.ResponseWriter, _ *http.Request, user User) {
 func createPost(res http.ResponseWriter, req *http.Request, user User) {
 	data := ResponseStruct{}
 	data.Init().SetUser(user)
-
 	err := req.ParseForm()
 	if err != nil {
 		data.Error = *(&Error{}).Consume(err)
@@ -192,7 +191,6 @@ func handlePostReaction(res http.ResponseWriter, req *http.Request, user User) {
 		(&Error{}).Consume(err).LogAndRespondError(res, user)
 		return
 	}
-
 	postIdStr := req.URL.Query().Get("id")
 	if len(postIdStr) == 0 {
 		(&Error{}).Consume(ErrorPostEmptyId).LogAndRespondError(res, user)

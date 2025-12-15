@@ -6,7 +6,7 @@ import (
 	"net/http"
 )
 
-func respondView(res http.ResponseWriter, view string, data ResponseStruct) {
+func respondView(res http.ResponseWriter, _ string, data ResponseStruct) {
 	var templatesDir string = "templates"
 	var tmpl *template.Template
 	tmpl, err := template.ParseGlob(templatesDir + "/*.html")
@@ -15,7 +15,8 @@ func respondView(res http.ResponseWriter, view string, data ResponseStruct) {
 		respondError(http.StatusInternalServerError, res, "Not implemented")
 		return
 	}
-	err = tmpl.ExecuteTemplate(res, view, data)
+
+	err = tmpl.ExecuteTemplate(res, data.View, data)
 	if err != nil {
 		log.Printf("Error: %s", err.Error())
 		respondError(http.StatusInternalServerError, res, "Not implemented")

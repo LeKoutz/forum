@@ -3,8 +3,6 @@ package forum
 import (
 	"database/sql"
 	"errors"
-	"os"
-	"path/filepath"
 
 	_ "github.com/mattn/go-sqlite3"
 )
@@ -12,9 +10,6 @@ import (
 var DB *sql.DB
 
 func InitDB(dbPath string) error {
-	if err := os.MkdirAll(filepath.Dir(dbPath), 0o755); err != nil {
-		return err
-	}
 	db, err := sql.Open("sqlite3", dbPath)
 	if err != nil {
 		(&Error{}).Consume(err).LogError()

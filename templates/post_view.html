@@ -5,52 +5,61 @@
 {{template "error" .}}
 {{end}}
 <div class="container">
-    {{with index .Posts 0}}
-    <div class="post" id="{{.Id}}">
+    {{ $post := index .Posts 0}}
+    <div class="post" id="{{$post.Id}}">
         <div class="post-content">
-            <a href="/post?id={{.Id}}"><h3>{{.Title}}</h3></a>
+            <a href="/post?id={{$post.Id}}"><h3>{{$post.Title}}</h3></a>
             <div class="categories">
                 {{range .Categories}}
                 <a href="/category?id={{.Id}}">{{.Name}}</a>
                 {{end}}
             </div>
-            <span>{{.User.Username}} ({{.TimestampString}})</span>
-            <pre>{{.Body}}</pre>
+            <span>{{$post.User.Username}} ({{$post.TimestampString}})</span>
+            <pre>{{$post.Body}}</pre>
         </div>
         <div class="reactions">
-            <form method="POST" action="/post?id={{.Id}}">
+            <form method="POST" action="/post?id={{$post.Id}}">
                 <input
                         id="likes"
                         type="checkbox"
                         name="like"
                         onchange="submit()"
-                        {{if .Liked}}checked{{end}}
+                        {{if $post.Liked}}checked{{end}}
                         {{if not $.User.LoggedIn }}disabled{{end}}
                         />
-                <label for="likes">{{.Likes}} Likes</label>
+                <label for="likes">{{$post.Likes}} Likes</label>
             </form>
-            <form method="POST" action="/post?id={{.Id}}">
+            <form method="POST" action="/post?id={{$post.Id}}">
                 <input
                         id="dislikes"
                         type="checkbox"
                         name="dislike"
                         onchange="submit()"
-                        {{if .Disliked}}checked{{end}}
+                        {{if $post.Disliked}}checked{{end}}
                         {{if not $.User.LoggedIn }}disabled{{end}}
                         />
-                <label for="dislikes">{{.Dislikes}} Dislikes</label>
+                <label for="dislikes">{{$post.Dislikes}} Dislikes</label>
             </form>
         </div>
         {{if $.User.LoggedIn}}
-        {{ template "comment_create" .}}
-        {{end}}
+        {{ template "comment_create" $post}}
         <div class="comments">
-            {{range .Comments}}
+            {{range $post.Comments}}
             <div class="comment" id="{{.Id}}">
                 <span>{{.Username}} ({{.TimestampString}})</span>
                 <pre>{{.Body}}</pre>
                 <div class="reactions">
-                    <form method="POST" action="/comment?id={{.Id}}">
+                    <form method="POST" action="/like">
+                        <input
+                                type="hidden"
+                                name="post_id"
+                                value="{{$post.Id}}"
+                                />
+                        <input
+                                type="hidden"
+                                name="comment_id"
+                                value="{{.Id}}"
+                                />
                         <input
                                 id="likes"
                                 type="checkbox"

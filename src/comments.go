@@ -138,5 +138,6 @@ func handleCommentReaction(res http.ResponseWriter, req *http.Request, user User
 			return
 		}
 	}
+	//redirectURL := fmt.Sprintf("/post?id=%d#%d", post_id, commentId)
 	http.Redirect(res, req, "/", http.StatusSeeOther)
 }
