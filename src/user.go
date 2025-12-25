@@ -155,7 +155,6 @@ func registerUser(res http.ResponseWriter, req *http.Request) {
 		data.SetView("user_register_view").WriteResponse(res)
 		return
 	}
-	user.LoggedIn = true
 	showIndex(res, req, user)
 }
 
