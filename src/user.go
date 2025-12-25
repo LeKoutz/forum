@@ -1,6 +1,7 @@
 package forum
 
 import (
+	"fmt"
 	"net/http"
 	"net/mail"
 	"regexp"
@@ -156,6 +157,7 @@ func registerUser(res http.ResponseWriter, req *http.Request) {
 		return
 	}
 	showIndex(res, req, user)
+	fmt.Printf("Registration successful, please log in.\n")
 }
 
 func nullifyCookie(cookie *http.Cookie) *http.Cookie {
