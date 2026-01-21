@@ -116,20 +116,6 @@ func createReactionsTable() string {
 	)`
 }
 
-func AddCategoryToPost(post_id, category_id int64) error {
-	stmt, err := DB.Prepare("INSERT INTO posts_categories (post_id, category_id) VALUES (?, ?)")
-	if err != nil {
-		err = errors.Join(utils.GetFunctionName(), err)
-		return err
-	}
-	_, err = stmt.Exec(post_id, category_id)
-	if err != nil {
-		err = errors.Join(utils.GetFunctionName(), err)
-		return err
-	}
-	return nil
-}
-
 func GetCommentsByPostId(postId int64) (Comments, error) {
 	rows, err := DB.Query(`
 	SELECT

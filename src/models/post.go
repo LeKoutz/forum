@@ -58,7 +58,7 @@ func (p *Post) Add() (int64, error) {
 		return 0, err
 	}
 	for _, category := range p.Categories {
-		err = p.AddCategory(category)
+		err = AddCategoryToPost(postId, category.Id)
 		if err != nil {
 			err = errors.Join(utils.GetFunctionName(), err)
 			return 0, err
@@ -67,8 +67,19 @@ func (p *Post) Add() (int64, error) {
 	return postId, nil
 }
 
-func (p *Post) AddCategory(category Category) error {
-	return AddCategoryToPost(p.Id, category.Id)
+
+func AddCategoryToPost(post_id, category_id int64) error {
+	stmt, err := DB.Prepare("INSERT INTO posts_categories (post_id, category_id) VALUES (?, ?)")
+	if err != nil {
+		err = errors.Join(utils.GetFunctionName(), err)
+		return err
+	}
+	_, err = stmt.Exec(post_id, category_id)
+	if err != nil {
+		err = errors.Join(utils.GetFunctionName(), err)
+		return err
+	}
+	return nil
 }
 
 func (p *Post) GetById() error {
@@ -84,7 +95,7 @@ func (p *Post) GetById() error {
 		return err
 	}
 	p.TimestampString = utils.ConvertTimeToString(t)
-	p.User, err = getUserById(p.UserId)
+	p.User, err = GetUserById(p.UserId)
 	if err != nil {
 		err = errors.Join(utils.GetFunctionName(), err)
 		return err
