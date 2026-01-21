@@ -49,7 +49,7 @@ func GetUserBySession(sessionValue string) (User, error) {
 	return user, nil
 }
 
-func getUserById(id int64) (User, error) {
+func GetUserById(id int64) (User, error) {
 	var user User
 	err := DB.QueryRow(`SELECT username FROM users WHERE id = ?`, id).Scan(&user.Username)
 	if err != nil {
@@ -58,6 +58,26 @@ func getUserById(id int64) (User, error) {
 	}
 	user.Id = id
 	return user, nil
+}
+
+func GetAllUsernames() ([]string, error) {
+	rows, err := DB.Query(`SELECT username FROM users`)
+	if err != nil {
+		err = errors.Join(utils.GetFunctionName(), err)
+		return []string{}, err
+	}
+	defer rows.Close()
+	var usernames []string
+	for rows.Next() {
+		var email string
+		err = rows.Scan(&email)
+		if err != nil {
+			err = errors.Join(utils.GetFunctionName(), err)
+			return []string{}, err
+		}
+		usernames = append(usernames, email)
+	}
+	return usernames, nil
 }
 
 func (u *User) ValidateUsername() error {

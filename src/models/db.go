@@ -116,26 +116,6 @@ func createReactionsTable() string {
 	)`
 }
 
-func GetAllUsernames() ([]string, error) {
-	rows, err := DB.Query(`SELECT username FROM users`)
-	if err != nil {
-		err = errors.Join(utils.GetFunctionName(), err)
-		return []string{}, err
-	}
-	defer rows.Close()
-	var usernames []string
-	for rows.Next() {
-		var email string
-		err = rows.Scan(&email)
-		if err != nil {
-			err = errors.Join(utils.GetFunctionName(), err)
-			return []string{}, err
-		}
-		usernames = append(usernames, email)
-	}
-	return usernames, nil
-}
-
 func GetAllUserEmails() ([]string, error) {
 	rows, err := DB.Query(`SELECT email FROM users`)
 	if err != nil {
