@@ -208,3 +208,17 @@ func HasUserDislikedComment(userId, commentId int64) (bool, error) {
 	}
 	return reactionId != 0, nil
 }
+
+func SetUserSession(id int64, session_key string) error {
+	stmt, err := DB.Prepare("UPDATE users SET session_key = ? WHERE id = ?")
+	if err != nil {
+		err = errors.Join(utils.GetFunctionName(), err)
+		return err
+	}
+	_, err = stmt.Exec(session_key, id)
+	if err != nil {
+		err = errors.Join(utils.GetFunctionName(), err)
+		return err
+	}
+	return nil
+}

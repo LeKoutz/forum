@@ -116,20 +116,6 @@ func createReactionsTable() string {
 	)`
 }
 
-func SetUserSession(id int64, session_key string) error {
-	stmt, err := DB.Prepare("UPDATE users SET session_key = ? WHERE id = ?")
-	if err != nil {
-		err = errors.Join(utils.GetFunctionName(), err)
-		return err
-	}
-	_, err = stmt.Exec(session_key, id)
-	if err != nil {
-		err = errors.Join(utils.GetFunctionName(), err)
-		return err
-	}
-	return nil
-}
-
 func GetLikedPostsByUserId(user_id int64) (Posts, error) {
 	var posts Posts
 	rows, err := DB.Query(`
