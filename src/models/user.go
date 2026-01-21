@@ -80,6 +80,27 @@ func GetAllUsernames() ([]string, error) {
 	return usernames, nil
 }
 
+
+func GetAllUserEmails() ([]string, error) {
+	rows, err := DB.Query(`SELECT email FROM users`)
+	if err != nil {
+		err = errors.Join(utils.GetFunctionName(), err)
+		return []string{}, err
+	}
+	defer rows.Close()
+	var emails []string
+	for rows.Next() {
+		var email string
+		err = rows.Scan(&email)
+		if err != nil {
+			err = errors.Join(utils.GetFunctionName(), err)
+			return []string{}, err
+		}
+		emails = append(emails, email)
+	}
+	return emails, nil
+}
+
 func (u *User) ValidateUsername() error {
 	unameMask := regexp.MustCompile(`^[a-zA-Z0-9]{4,15}$`)
 	if !unameMask.MatchString((*u).Username) {

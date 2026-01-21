@@ -116,26 +116,6 @@ func createReactionsTable() string {
 	)`
 }
 
-func GetAllUserEmails() ([]string, error) {
-	rows, err := DB.Query(`SELECT email FROM users`)
-	if err != nil {
-		err = errors.Join(utils.GetFunctionName(), err)
-		return []string{}, err
-	}
-	defer rows.Close()
-	var emails []string
-	for rows.Next() {
-		var email string
-		err = rows.Scan(&email)
-		if err != nil {
-			err = errors.Join(utils.GetFunctionName(), err)
-			return []string{}, err
-		}
-		emails = append(emails, email)
-	}
-	return emails, nil
-}
-
 func SetUserSession(id int64, session_key string) error {
 	stmt, err := DB.Prepare("UPDATE users SET session_key = ? WHERE id = ?")
 	if err != nil {
