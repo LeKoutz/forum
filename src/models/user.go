@@ -15,6 +15,8 @@ type User struct {
 	Email         string
 	Role          string
 	LoggedIn      bool
+	OAuthProvider string
+	OAuthId		  string
 	OwnedPosts    Posts
 	OwnedComments Comments
 	OwnedLikes    Likes
@@ -47,6 +49,15 @@ func GetUserBySession(sessionValue string) (User, error) {
 		return User{}, err
 	}
 	return user, nil
+}
+
+func GetUserByOAuth(provider, oauthID string) (User, error) {
+    var user User
+    err := DB.QueryRow(`SELECT id, email, username, hash FROM users WHERE oauth_provider = ? AND oauth_id = ?`, provider, oauthID,).Scan(&user.Id, &user.Email, &user.Username, &user.Hash)
+    if err != nil {
+        return User{}, err
+    }
+    return user, nil
 }
 
 func getUserById(id int64) (User, error) {
