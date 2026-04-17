@@ -117,6 +117,26 @@ func (u *User) Add() error {
 	return nil
 }
 
+func (u *User) AddOAuth() error {
+    if err := u.ValidateUser() 
+		err != nil {
+        return err
+    }
+    if IsEmailRegistered(u.Email) {
+        return ErrorEmailIsRegistered
+    }
+    if !IsUniqueUsername(u.Username) {
+        return ErrorUsernameTaken
+    }
+	stmt, err := DB.Prepare("INSERT INTO users (username, email, oauth_provider, oauth_id) VALUES (?, ?, ?, ?)")
+    _, err = stmt.Exec(u.Username, u.Email, u.OAuthProvider, u.OAuthId)
+	if err != nil {
+        return err
+    }
+
+    return err
+}
+
 func (u *User) GetPosts() (Posts, error) {
 	var posts Posts
 	rows, err := DB.Query(`
