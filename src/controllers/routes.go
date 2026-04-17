@@ -17,6 +17,10 @@ func Routes(data models.ResponseStruct) {
 	}
 	utils.LogDebug(uri)
 	switch {
+	case strings.HasPrefix(data.Request.RequestURI, "/auth/google"):
+        handleGoogleLogin(data)
+	case strings.HasPrefix(data.Request.RequestURI, "/auth/github"):
+    	handleGitHubLogin(data)
 	case strings.HasPrefix(data.Request.RequestURI, "/category/view/"):
 		if data.Request.Method == http.MethodGet {
 			showCategory(data)
