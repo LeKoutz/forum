@@ -1,12 +1,14 @@
 package controllers
 
 import (
+	"net/http"
 	"strings"
 	"src/models"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/google"
 	github "github.com/google/go-github/v42/github"
 	"golang.org/x/oauth2/github"
+	"google/uuid"
 
 )
 
@@ -42,4 +44,22 @@ func handleGitHubLogin(data models.ResponseStruct) {
     } else {
         initiateGitHubLogin(data)
     }
+}
+
+var stateMap = make(map[string]string)
+
+// initiateGoogleLogin redirects user to Google for authentication
+func initiateGoogleLogin(data models.ResponseStruct) {
+	state := uuid.NewV4()
+	stateMap[state.String()] = "google"
+	url := googleOAuthConf.AuthCodeURL(state.String())
+	http.Redirect(data.Response, data.Request, url, http.StatusTemporaryRedirect)
+}
+
+// initiateGitHubLogin redirects user to GitHub for authentication
+func initiateGitHubLogin(data models.ResponseStruct) {
+	state := uuid.NewV4()
+	stateMap[state.String()] = "github"
+	url := githubOAuthConf.AuthCodeURL(state.String())
+	http.Redirect(data.Response, data.Request, url, http.StatusTemporaryRedirect)
 }
