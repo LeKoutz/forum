@@ -6,7 +6,6 @@ import (
 	"src/models"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/google"
-	github "github.com/google/go-github/v42/github"
 	"golang.org/x/oauth2/github"
 	"google/uuid"
 
