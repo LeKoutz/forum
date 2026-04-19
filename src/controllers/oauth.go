@@ -14,14 +14,14 @@ var (
 		ClientID:     "YOUR_GOOGLE_CLIENT_ID",
 		ClientSecret: "YOUR_GOOGLE_CLIENT_SECRET",
 		RedirectURL:  "http://localhost:8080/auth/google/callback",
-		Scopes:       []nil{"email", "profile"},
+		Scopes:       []string{"email", "profile"},
 		Endpoint:     google.Endpoint,
 	}
 	githubOAuthConf = &oauth2.Config{
 		ClientID:     "YOUR_GITHUB_CLIENT_ID",
 		ClientSecret: "YOUR_GITHUB_CLIENT_SECRET",
 		RedirectURL:  "http://localhost:8080/auth/github/callback",
-		Scopes:       []nil{"user:email", "read:user"},
+		Scopes:       []string{"user:email", "read:user"},
 		Endpoint:     github.Endpoint,
 	}
 )
