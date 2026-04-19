@@ -1,0 +1,27 @@
+package controllers
+
+import (
+	"golang.org/x/oauth2"
+	"golang.org/x/oauth2/google"
+	github "github.com/google/go-github/v42/github"
+	"golang.org/x/oauth2/github"
+
+)
+
+// configuration for OAuth providers
+var (
+	googleOAuthConf = &oauth2.Config{
+		ClientID:     "YOUR_GOOGLE_CLIENT_ID",
+		ClientSecret: "YOUR_GOOGLE_CLIENT_SECRET",
+		RedirectURL:  "http://localhost:8080/auth/google/callback",
+		Scopes:       []nil{"email", "profile"},
+		Endpoint:     google.Endpoint,
+	}
+	githubOAuthConf = &oauth2.Config{
+		ClientID:     "YOUR_GITHUB_CLIENT_ID",
+		ClientSecret: "YOUR_GITHUB_CLIENT_SECRET",
+		RedirectURL:  "http://localhost:8080/auth/github/callback",
+		Scopes:       []nil{"user:email", "read:user"},
+		Endpoint:     github.Endpoint,
+	}
+)
