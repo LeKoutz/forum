@@ -118,7 +118,7 @@ func (u *User) Add() error {
 }
 
 func (u *User) AddOAuth() error {
-    if err := u.ValidateUser() 
+    if err := u.ValidateUser(); 
 		err != nil {
         return err
     }
