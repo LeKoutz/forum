@@ -1,6 +1,8 @@
 package controllers
 
 import (
+	"strings"
+	"src/models"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/google"
 	github "github.com/google/go-github/v42/github"
@@ -25,3 +27,19 @@ var (
 		Endpoint:     github.Endpoint,
 	}
 )
+
+func handleGoogleLogin(data models.ResponseStruct) {
+    if strings.HasSuffix(data.Request.RequestURI, "/callback") {
+        handleGoogleCallback(data)
+    } else {
+        initiateGoogleLogin(data)
+    }
+}
+
+func handleGitHubLogin(data models.ResponseStruct) {
+    if strings.HasSuffix(data.Request.RequestURI, "/callback") {
+        handleGitHubCallback(data)
+    } else {
+        initiateGitHubLogin(data)
+    }
+}
