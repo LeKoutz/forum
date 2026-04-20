@@ -10,7 +10,6 @@ FROM alpine:latest
 WORKDIR /app
 COPY --from=builder /app/bin/forum ./app/forum
 COPY --from=builder /app/templates ./templates
-COPY --from=builder /app/static ./static
-RUN mkdir -p /app/data /app/static/images
+RUN mkdir -p /app/data
 EXPOSE 8080
 CMD ["./app/forum", "--db-path", "/app/data/db.db", "0.0.0.0", "8080"]
