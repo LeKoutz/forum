@@ -12,7 +12,6 @@ import (
 
 )
 
-// configuration for OAuth providers
 var (
 	googleOAuthConf = &oauth2.Config{
 		ClientID:     "YOUR_GOOGLE_CLIENT_ID",
@@ -46,20 +45,14 @@ func handleGitHubLogin(data models.ResponseStruct) {
     }
 }
 
-var stateMap = make(map[string]string)
-
 func initiateGoogleLogin(data models.ResponseStruct) {
 	state, _ := uuid.NewV4()
-	stateMap[state.String()] = "google"
-	url := googleOAuthConf.AuthCodeURL(state.String())
-	http.Redirect(data.Response, data.Request, url, http.StatusTemporaryRedirect)
+	http.Redirect(data.Response, data.Request, googleOAuthConf.AuthCodeURL(state.String()), http.StatusTemporaryRedirect)
 }
 
 func initiateGitHubLogin(data models.ResponseStruct) {
 	state, _ := uuid.NewV4()
-	stateMap[state.String()] = "github"
-	url := githubOAuthConf.AuthCodeURL(state.String())
-	http.Redirect(data.Response, data.Request, url, http.StatusTemporaryRedirect)
+	http.Redirect(data.Response, data.Request, githubOAuthConf.AuthCodeURL(state.String()), http.StatusTemporaryRedirect)
 }
 
 func handleGoogleCallback(data models.ResponseStruct) {
