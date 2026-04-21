@@ -129,12 +129,15 @@ func (u *User) AddOAuth() error {
         return ErrorUsernameTaken
     }
 	stmt, err := DB.Prepare("INSERT INTO users (username, email, oauth_provider, oauth_id) VALUES (?, ?, ?, ?)")
+	if err != nil {
+		return err
+	}
     _, err = stmt.Exec(u.Username, u.Email, u.OAuthProvider, u.OAuthId)
 	if err != nil {
         return err
     }
 
-    return err
+    return nil
 }
 
 func (u *User) GetPosts() (Posts, error) {
