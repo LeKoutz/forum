@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 	"encoding/json"
+	"log"
 	"forum/src/models"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/google"
@@ -29,22 +30,44 @@ var (
 	}
 )
 
+const mockOAuth = true // Set to false to disable mock OAuth for testing
+
 func handleGoogleLogin(data models.ResponseStruct) {
-    if strings.HasSuffix(data.Request.RequestURI, "/callback") {
-        handleGoogleCallback(data)
-    } else {
-        state, _ := uuid.NewV4()
+	if mockOAuth {
+		handleGoogleMock(data)
+		return
+	}
+	if strings.HasSuffix(data.Request.RequestURI, "/callback") {
+		handleGoogleCallback(data)
+	} else {
+		state, _ := uuid.NewV4()
 		http.Redirect(data.Response, data.Request, googleOAuthConf.AuthCodeURL(state.String()), http.StatusTemporaryRedirect)
-    }
+	}
 }
 
 func handleGitHubLogin(data models.ResponseStruct) {
-    if strings.HasSuffix(data.Request.RequestURI, "/callback") {
-        handleGitHubCallback(data)
-    } else {
-        state, _ := uuid.NewV4()
+	if mockOAuth {
+		handleGitHubMock(data)
+		return
+	}
+	if strings.HasSuffix(data.Request.RequestURI, "/callback") {
+		handleGitHubCallback(data)
+	} else {
+		state, _ := uuid.NewV4()
 		http.Redirect(data.Response, data.Request, githubOAuthConf.AuthCodeURL(state.String()), http.StatusTemporaryRedirect)
-    }
+	}
+}
+
+func handleGoogleMock(data models.ResponseStruct) {
+	log.Printf("MOCK: Google login")
+	state, _ := uuid.NewV4()
+	createOrLoginUser(data, "google", "mock_google_"+state.String(), "test@google.com", "GoogleTestUser")
+}
+
+func handleGitHubMock(data models.ResponseStruct) {
+	log.Printf("MOCK: GitHub login")
+	state, _ := uuid.NewV4()
+	createOrLoginUser(data, "github", "mock_github_"+state.String(), "test@github.com", "GitHubTestUser")
 }
 
 func handleGoogleCallback(data models.ResponseStruct) {
@@ -97,15 +120,18 @@ func createOrLoginUser(data models.ResponseStruct, provider, oauthID, email, use
 		}
 		err := user.AddOAuth()
 		if err != nil {
+			log.Printf("MOCK: AddOAuth failed: %v", err)
 			http.Redirect(data.Response, data.Request, "/user/login", http.StatusTemporaryRedirect)
 			return
 		}
 		user, err = models.GetUserByOAuth(provider, oauthID)
 		if err != nil {
+			log.Printf("MOCK: GetUserByOAuth failed: %v", err)
 			http.Redirect(data.Response, data.Request, "/user/login", http.StatusTemporaryRedirect)
 			return
 		}
 	}
+	log.Printf("MOCK: User created/found, setting session")
 	session, _ := uuid.NewV4()
 	user.SetUserSession(session.String())
 	http.SetCookie(data.Response, &http.Cookie{
