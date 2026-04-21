@@ -63,12 +63,12 @@ func initiateGitHubLogin(data models.ResponseStruct) {
 
 func handleGoogleCallback(data models.ResponseStruct) {
 	token, _ := googleOAuthConf.Exchange(data.Request.Context(), data.Request.URL.Query().Get("code"))
-	userinfo := getUserInfo(googleConf, token)
+	userinfo := getUserInfo(googleOAuthConf, token)
 	createOrLoginUser(data, "google", userinfo)
 }
 
 func handleGitHubCallback(data models.ResponseStruct) {
 	token, _ := githubOAuthConf.Exchange(data.Request.Context(), data.Request.URL.Query().Get("code"))
-	userinfo := getUserInfo(githubConf, token)
+	userinfo := getUserInfo(githubOAuthConf, token)
 	createOrLoginUser(data, "github", userinfo)
 }
