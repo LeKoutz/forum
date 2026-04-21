@@ -3,6 +3,7 @@ package controllers
 import (
 	"net/http"
 	"strings"
+	"encoding/json"
 	"src/models"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/google"
@@ -63,12 +64,16 @@ func initiateGitHubLogin(data models.ResponseStruct) {
 
 func handleGoogleCallback(data models.ResponseStruct) {
 	token, _ := googleOAuthConf.Exchange(data.Request.Context(), data.Request.URL.Query().Get("code"))
-	userinfo := getUserInfo(googleOAuthConf, token)
-	createOrLoginUser(data, "google", userinfo)
+	resp, _ := googleOAuthConf.Client(data.Request.Context(), token).Get("https://www.googleapis.com/oauth2/v2/userinfo")
+	var info struct{ ID, Email, Name string }
+	json.NewDecoder(resp.Body).Decode(&info)
+	createOrLoginUser(data, "google", info.ID, info.Email, info.Name)
 }
 
 func handleGitHubCallback(data models.ResponseStruct) {
 	token, _ := githubOAuthConf.Exchange(data.Request.Context(), data.Request.URL.Query().Get("code"))
-	userinfo := getUserInfo(githubOAuthConf, token)
-	createOrLoginUser(data, "github", userinfo)
+	resp, _ := githubOAuthConf.Client(data.Request.Context(), token).Get("https://api.github.com/user")
+	var info struct{ ID, Login string }
+	json.NewDecoder(resp.Body).Decode(&info)
+	createOrLoginUser(data, "github", info.ID, "", info.Login)
 }
