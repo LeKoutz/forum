@@ -8,7 +8,7 @@ import (
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/google"
 	"golang.org/x/oauth2/github"
-	"google/uuid"
+	"github.com/gofrs/uuid"
 
 )
 
@@ -49,14 +49,14 @@ func handleGitHubLogin(data models.ResponseStruct) {
 var stateMap = make(map[string]string)
 
 func initiateGoogleLogin(data models.ResponseStruct) {
-	state := uuid.NewV4()
+	state, _ := uuid.NewV4()
 	stateMap[state.String()] = "google"
 	url := googleOAuthConf.AuthCodeURL(state.String())
 	http.Redirect(data.Response, data.Request, url, http.StatusTemporaryRedirect)
 }
 
 func initiateGitHubLogin(data models.ResponseStruct) {
-	state := uuid.NewV4()
+	state, _ := uuid.NewV4()
 	stateMap[state.String()] = "github"
 	url := githubOAuthConf.AuthCodeURL(state.String())
 	http.Redirect(data.Response, data.Request, url, http.StatusTemporaryRedirect)
