@@ -53,7 +53,7 @@ func GetUserBySession(sessionValue string) (User, error) {
 
 func GetUserByOAuth(provider, oauthID string) (User, error) {
     var user User
-    err := DB.QueryRow(`SELECT id, email, username, hash FROM users WHERE oauth_provider = ? AND oauth_id = ?`, provider, oauthID,).Scan(&user.Id, &user.Email, &user.Username, &user.Hash)
+	err := DB.QueryRow(`SELECT id, email, username, hash, role, oauth_provider, oauth_id FROM users WHERE oauth_provider = ? AND oauth_id = ?`, provider, oauthID).Scan(&user.Id, &user.Email, &user.Username, &user.Hash, &user.Role, &user.OAuthProvider, &user.OAuthId)
     if err != nil {
         return User{}, err
     }
