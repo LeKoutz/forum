@@ -33,7 +33,8 @@ func handleGoogleLogin(data models.ResponseStruct) {
     if strings.HasSuffix(data.Request.RequestURI, "/callback") {
         handleGoogleCallback(data)
     } else {
-        initiateGoogleLogin(data)
+        state, _ := uuid.NewV4()
+		http.Redirect(data.Response, data.Request, googleOAuthConf.AuthCodeURL(state.String()), http.StatusTemporaryRedirect)
     }
 }
 
@@ -41,18 +42,9 @@ func handleGitHubLogin(data models.ResponseStruct) {
     if strings.HasSuffix(data.Request.RequestURI, "/callback") {
         handleGitHubCallback(data)
     } else {
-        initiateGitHubLogin(data)
+        state, _ := uuid.NewV4()
+		http.Redirect(data.Response, data.Request, githubOAuthConf.AuthCodeURL(state.String()), http.StatusTemporaryRedirect)
     }
-}
-
-func initiateGoogleLogin(data models.ResponseStruct) {
-	state, _ := uuid.NewV4()
-	http.Redirect(data.Response, data.Request, googleOAuthConf.AuthCodeURL(state.String()), http.StatusTemporaryRedirect)
-}
-
-func initiateGitHubLogin(data models.ResponseStruct) {
-	state, _ := uuid.NewV4()
-	http.Redirect(data.Response, data.Request, githubOAuthConf.AuthCodeURL(state.String()), http.StatusTemporaryRedirect)
 }
 
 func handleGoogleCallback(data models.ResponseStruct) {
@@ -107,6 +99,7 @@ func createOrLoginUser(data models.ResponseStruct, provider, oauthID, email, use
 		Name:  "__Host-FRMSessionID",
 		Value: session.String(),
 		Path:  "/",
+		HttpOnly: true,
 	})
 	http.Redirect(data.Response, data.Request, "/", http.StatusSeeOther)
 }
