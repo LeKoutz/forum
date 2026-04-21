@@ -77,3 +77,25 @@ func handleGitHubCallback(data models.ResponseStruct) {
 	json.NewDecoder(resp.Body).Decode(&info)
 	createOrLoginUser(data, "github", info.ID, "", info.Login)
 }
+
+func createOrLoginUser(data models.ResponseStruct, provider, oauthID, email, username string) {
+	user, _ := models.GetUserByOAuth(provider, oauthID)
+	if user.Id == 0 {
+		user = models.User{
+			Username:      username,
+			Email:         email,
+			OAuthProvider: provider,
+			OAuthId:       oauthID,
+		}
+		user.AddOAuth()
+		user, _ = models.GetUserByOAuth(provider, oauthID)
+	}
+	session, _ := uuid.NewV4()
+	user.SetUserSession(session.String())
+	http.SetCookie(data.Response, &http.Cookie{
+		Name:  "__Host-FRMSessionID",
+		Value: session.String(),
+		Path:  "/",
+	})
+	http.Redirect(data.Response, data.Request, "/", http.StatusSeeOther)
+}
