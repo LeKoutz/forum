@@ -47,7 +47,6 @@ func handleGitHubLogin(data models.ResponseStruct) {
 
 var stateMap = make(map[string]string)
 
-// initiateGoogleLogin redirects user to Google for authentication
 func initiateGoogleLogin(data models.ResponseStruct) {
 	state := uuid.NewV4()
 	stateMap[state.String()] = "google"
@@ -55,10 +54,21 @@ func initiateGoogleLogin(data models.ResponseStruct) {
 	http.Redirect(data.Response, data.Request, url, http.StatusTemporaryRedirect)
 }
 
-// initiateGitHubLogin redirects user to GitHub for authentication
 func initiateGitHubLogin(data models.ResponseStruct) {
 	state := uuid.NewV4()
 	stateMap[state.String()] = "github"
 	url := githubOAuthConf.AuthCodeURL(state.String())
 	http.Redirect(data.Response, data.Request, url, http.StatusTemporaryRedirect)
+}
+
+func handleGoogleCallback(data models.ResponseStruct) {
+	token, _ := googleOAuthConf.Exchange(data.Request.Context(), data.Request.URL.Query().Get("code"))
+	userinfo := getUserInfo(googleConf, token)
+	createOrLoginUser(data, "google", userinfo)
+}
+
+func handleGitHubCallback(data models.ResponseStruct) {
+	token, _ := githubOAuthConf.Exchange(data.Request.Context(), data.Request.URL.Query().Get("code"))
+	userinfo := getUserInfo(githubConf, token)
+	createOrLoginUser(data, "github", userinfo)
 }
