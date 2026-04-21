@@ -64,7 +64,11 @@ func initiateGitHubLogin(data models.ResponseStruct) {
 
 func handleGoogleCallback(data models.ResponseStruct) {
 	token, _ := googleOAuthConf.Exchange(data.Request.Context(), data.Request.URL.Query().Get("code"))
-	resp, _ := googleOAuthConf.Client(data.Request.Context(), token).Get("https://www.googleapis.com/oauth2/v2/userinfo")
+	resp, err := googleOAuthConf.Client(data.Request.Context(), token).Get("https://www.googleapis.com/oauth2/v2/userinfo")
+	if err != nil || resp == nil {
+		http.Redirect(data.Response, data.Request, "/user/login", http.StatusTemporaryRedirect)
+		return
+	}
 	defer resp.Body.Close()
 	var info struct{ ID, Email, Name string }
 	json.NewDecoder(resp.Body).Decode(&info)
@@ -73,7 +77,11 @@ func handleGoogleCallback(data models.ResponseStruct) {
 
 func handleGitHubCallback(data models.ResponseStruct) {
 	token, _ := githubOAuthConf.Exchange(data.Request.Context(), data.Request.URL.Query().Get("code"))
-	resp, _ := githubOAuthConf.Client(data.Request.Context(), token).Get("https://api.github.com/user")
+	resp, err := githubOAuthConf.Client(data.Request.Context(), token).Get("https://api.github.com/user")
+	if err != nil || resp == nil {
+		http.Redirect(data.Response, data.Request, "/user/login", http.StatusTemporaryRedirect)
+		return
+	}
 	defer resp.Body.Close()
 	var info struct{ ID, Login string }
 	json.NewDecoder(resp.Body).Decode(&info)
