@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strings"
 	"encoding/json"
-	"src/models"
+	"forum/src/models"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/google"
 	"golang.org/x/oauth2/github"
