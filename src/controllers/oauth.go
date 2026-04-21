@@ -56,7 +56,7 @@ func initiateGitHubLogin(data models.ResponseStruct) {
 }
 
 func handleGoogleCallback(data models.ResponseStruct) {
-	token, _ := googleOAuthConf.Exchange(data.Request.Context(), data.Request.URL.Query().Get("code"))
+	token, err := googleOAuthConf.Exchange(data.Request.Context(), data.Request.URL.Query().Get("code"))
 	resp, err := googleOAuthConf.Client(data.Request.Context(), token).Get("https://www.googleapis.com/oauth2/v2/userinfo")
 	if err != nil || resp == nil {
 		http.Redirect(data.Response, data.Request, "/user/login", http.StatusTemporaryRedirect)
@@ -69,7 +69,7 @@ func handleGoogleCallback(data models.ResponseStruct) {
 }
 
 func handleGitHubCallback(data models.ResponseStruct) {
-	token, _ := githubOAuthConf.Exchange(data.Request.Context(), data.Request.URL.Query().Get("code"))
+	token, err := githubOAuthConf.Exchange(data.Request.Context(), data.Request.URL.Query().Get("code"))
 	resp, err := githubOAuthConf.Client(data.Request.Context(), token).Get("https://api.github.com/user")
 	if err != nil || resp == nil {
 		http.Redirect(data.Response, data.Request, "/user/login", http.StatusTemporaryRedirect)
@@ -90,8 +90,16 @@ func createOrLoginUser(data models.ResponseStruct, provider, oauthID, email, use
 			OAuthProvider: provider,
 			OAuthId:       oauthID,
 		}
-		user.AddOAuth()
-		user, _ = models.GetUserByOAuth(provider, oauthID)
+		err := user.AddOAuth()
+		if err != nil {
+			http.Redirect(data.Response, data.Request, "/user/login", http.StatusTemporaryRedirect)
+			return
+		}
+		user, err = models.GetUserByOAuth(provider, oauthID)
+		if err != nil {
+			http.Redirect(data.Response, data.Request, "/user/login", http.StatusTemporaryRedirect)
+			return
+		}
 	}
 	session, _ := uuid.NewV4()
 	user.SetUserSession(session.String())
