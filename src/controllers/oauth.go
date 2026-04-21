@@ -65,6 +65,7 @@ func initiateGitHubLogin(data models.ResponseStruct) {
 func handleGoogleCallback(data models.ResponseStruct) {
 	token, _ := googleOAuthConf.Exchange(data.Request.Context(), data.Request.URL.Query().Get("code"))
 	resp, _ := googleOAuthConf.Client(data.Request.Context(), token).Get("https://www.googleapis.com/oauth2/v2/userinfo")
+	defer resp.Body.Close()
 	var info struct{ ID, Email, Name string }
 	json.NewDecoder(resp.Body).Decode(&info)
 	createOrLoginUser(data, "google", info.ID, info.Email, info.Name)
@@ -73,6 +74,7 @@ func handleGoogleCallback(data models.ResponseStruct) {
 func handleGitHubCallback(data models.ResponseStruct) {
 	token, _ := githubOAuthConf.Exchange(data.Request.Context(), data.Request.URL.Query().Get("code"))
 	resp, _ := githubOAuthConf.Client(data.Request.Context(), token).Get("https://api.github.com/user")
+	defer resp.Body.Close()
 	var info struct{ ID, Login string }
 	json.NewDecoder(resp.Body).Decode(&info)
 	createOrLoginUser(data, "github", info.ID, "", info.Login)
