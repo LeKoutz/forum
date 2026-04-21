@@ -55,9 +55,16 @@ func handleGoogleCallback(data models.ResponseStruct) {
 		return
 	}
 	defer resp.Body.Close()
-	var info struct{ ID, Email, Name string }
+	
+	var info struct{ 
+		ID string `json:"id"` 
+		Email string `json:"email"` 
+		Name string `json:"name"`
+	}
 	json.NewDecoder(resp.Body).Decode(&info)
-	createOrLoginUser(data, "google", info.ID, info.Email, info.Name)
+
+	username := strings.ReplaceAll(info.Name, "", "_")
+	createOrLoginUser(data, "google", info.ID, info.Email, username)
 }
 
 func handleGitHubCallback(data models.ResponseStruct) {
@@ -68,9 +75,15 @@ func handleGitHubCallback(data models.ResponseStruct) {
 		return
 	}
 	defer resp.Body.Close()
-	var info struct{ ID, Login string }
+
+	var info struct{ 
+		ID string `json:"id"`
+		Login string `json:"login"`
+		}
 	json.NewDecoder(resp.Body).Decode(&info)
-	createOrLoginUser(data, "github", info.ID, "", info.Login)
+
+	username := strings.ReplaceAll(info.Login, "", "_")
+	createOrLoginUser(data, "github", info.ID, "", username)
 }
 
 func createOrLoginUser(data models.ResponseStruct, provider, oauthID, email, username string) {
