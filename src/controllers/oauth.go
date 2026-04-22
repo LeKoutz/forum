@@ -78,10 +78,10 @@ func handleGoogleCallback(data models.ResponseStruct) {
 		return
 	}
 	defer resp.Body.Close()
-	
-	var info struct{ 
-		ID string `json:"id"` 
-		Email string `json:"email"` 
+
+	var info struct{
+		ID string `json:"id"`
+		Email string `json:"email"`
 		Name string `json:"name"`
 	}
 	json.NewDecoder(resp.Body).Decode(&info)
@@ -99,7 +99,7 @@ func handleGitHubCallback(data models.ResponseStruct) {
 	}
 	defer resp.Body.Close()
 
-	var info struct{ 
+	var info struct{
 		ID string `json:"id"`
 		Login string `json:"login"`
 		}
