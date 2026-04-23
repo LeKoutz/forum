@@ -106,8 +106,25 @@ func handleGitHubCallback(data models.ResponseStruct) {
 		}
 	json.NewDecoder(resp.Body).Decode(&info)
 
+	emailResp, _ := githubOAuthConf.Client(data.Request.Context(), token).Get("https://api.github.com/user/emails")
+	var email string
+	if emailResp != nil {
+    	defer emailResp.Body.Close()
+    	var emails []struct {
+        	Email   string `json:"email"`
+        	Primary bool   `json:"primary"`
+    	}
+    	json.NewDecoder(emailResp.Body).Decode(&emails)
+    	for _, e := range emails {
+        	if e.Primary {
+            	email = e.Email
+            	break
+        	}
+    	}
+}
+
 	username := strings.ReplaceAll(info.Login, " ", "_")
-	createOrLoginUser(data, "github", info.ID, "", username)
+	createOrLoginUser(data, "github", info.ID, email, username)
 }
 
 func createOrLoginUser(data models.ResponseStruct, provider, oauthID, email, username string) {
