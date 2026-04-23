@@ -29,10 +29,11 @@ func Main(args []string) {
 		fmt.Printf("Error: %s\n", err.Error())
 		os.Exit(1)
 	}
+
 	var positionalArgs []string
 	for i := 1; i < len(args); i++ {
 		if args[i] == "--db-path" {
-			i++ // skip the flag value too
+			i++
 		} else {
 			positionalArgs = append(positionalArgs, args[i])
 		}
