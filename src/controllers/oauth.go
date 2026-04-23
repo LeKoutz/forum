@@ -5,6 +5,7 @@ import (
 	"strings"
 	"encoding/json"
 	"log"
+	"os"
 	"forum/src/models"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/google"
@@ -15,15 +16,15 @@ import (
 
 var (
 	googleOAuthConf = &oauth2.Config{
-		ClientID:     "YOUR_GOOGLE_CLIENT_ID",
-		ClientSecret: "YOUR_GOOGLE_CLIENT_SECRET",
+		ClientID:     os.Getenv("GOOGLE_CLIENT_ID"),
+		ClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),
 		RedirectURL:  "http://localhost:8080/auth/google/callback",
 		Scopes:       []string{"email", "profile"},
 		Endpoint:     google.Endpoint,
 	}
 	githubOAuthConf = &oauth2.Config{
-		ClientID:     "YOUR_GITHUB_CLIENT_ID",
-		ClientSecret: "YOUR_GITHUB_CLIENT_SECRET",
+		ClientID:     os.Getenv("GITHUB_CLIENT_ID"),
+		ClientSecret: os.Getenv("GITHUB_CLIENT_SECRET"),
 		RedirectURL:  "http://localhost:8080/auth/github/callback",
 		Scopes:       []string{"user:email", "read:user"},
 		Endpoint:     github.Endpoint,
@@ -86,7 +87,7 @@ func handleGoogleCallback(data models.ResponseStruct) {
 	}
 	json.NewDecoder(resp.Body).Decode(&info)
 
-	username := strings.ReplaceAll(info.Name, "", "_")
+	username := strings.ReplaceAll(info.Name, " ", "_")
 	createOrLoginUser(data, "google", info.ID, info.Email, username)
 }
 
@@ -105,7 +106,7 @@ func handleGitHubCallback(data models.ResponseStruct) {
 		}
 	json.NewDecoder(resp.Body).Decode(&info)
 
-	username := strings.ReplaceAll(info.Login, "", "_")
+	username := strings.ReplaceAll(info.Login, " ", "_")
 	createOrLoginUser(data, "github", info.ID, "", username)
 }
 
