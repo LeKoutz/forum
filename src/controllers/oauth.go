@@ -31,21 +31,13 @@ var (
 )
 
 func handleGoogleLogin(data models.ResponseStruct) {
-	if strings.HasSuffix(data.Request.RequestURI, "/callback") {
-		handleGoogleCallback(data)
-	} else {
-		state, _ := uuid.NewV4()
-		http.Redirect(data.Response, data.Request, googleOAuthConf.AuthCodeURL(state.String()), http.StatusTemporaryRedirect)
-	}
+	state, _ := uuid.NewV4()
+	http.Redirect(data.Response, data.Request, googleOAuthConf.AuthCodeURL(state.String()), http.StatusTemporaryRedirect)
 }
 
 func handleGitHubLogin(data models.ResponseStruct) {
-	if strings.HasSuffix(data.Request.RequestURI, "/callback") {
-		handleGitHubCallback(data)
-	} else {
-		state, _ := uuid.NewV4()
-		http.Redirect(data.Response, data.Request, githubOAuthConf.AuthCodeURL(state.String()), http.StatusTemporaryRedirect)
-	}
+	state, _ := uuid.NewV4()
+	http.Redirect(data.Response, data.Request, githubOAuthConf.AuthCodeURL(state.String()), http.StatusTemporaryRedirect)
 }
 
 func handleGoogleCallback(data models.ResponseStruct) {
