@@ -5,6 +5,7 @@ import (
 	"strings"
 	"encoding/json"
 	"os"
+	"time"
 	"forum/src/models"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/google"
@@ -130,11 +131,15 @@ func createOrLoginUser(data models.ResponseStruct, provider, oauthID, email, use
 	}
 	session, _ := uuid.NewV4()
 	user.SetUserSession(session.String())
-	http.SetCookie(data.Response, &http.Cookie{
-		Name:  "__Host-FRMSessionID",
+	cookie := &http.Cookie{
+		Name:     "__Host-FRMSessionID",
 		Value: session.String(),
-		Path:  "/",
+		Path:     "/",
+		Expires:  time.Now().Add(24*time.Hour),
+		Secure:   true,
 		HttpOnly: true,
-	})
+		SameSite: http.SameSite(http.SameSiteStrictMode),
+	}
+	http.SetCookie(data.Response, cookie)
 	http.Redirect(data.Response, data.Request, "/", http.StatusSeeOther)
 }
