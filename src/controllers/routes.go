@@ -17,10 +17,14 @@ func Routes(data models.ResponseStruct) {
 	}
 	utils.LogDebug(uri)
 	switch {
+	case strings.HasPrefix(data.Request.RequestURI, "/auth/google/callback"):
+		handleGoogleCallback(data)
 	case strings.HasPrefix(data.Request.RequestURI, "/auth/google"):
-        handleGoogleLogin(data)
+		handleGoogleLogin(data)
+	case strings.HasPrefix(data.Request.RequestURI, "/auth/github/callback"):
+		handleGitHubCallback(data)
 	case strings.HasPrefix(data.Request.RequestURI, "/auth/github"):
-    	handleGitHubLogin(data)
+		handleGitHubLogin(data)
 	case strings.HasPrefix(data.Request.RequestURI, "/category/view/"):
 		if data.Request.Method == http.MethodGet {
 			showCategory(data)

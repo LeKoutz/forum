@@ -31,28 +31,25 @@ var (
 )
 
 func handleGoogleLogin(data models.ResponseStruct) {
-	if strings.HasSuffix(data.Request.RequestURI, "/callback") {
-		handleGoogleCallback(data)
-	} else {
-		state, _ := uuid.NewV4()
-		http.Redirect(data.Response, data.Request, googleOAuthConf.AuthCodeURL(state.String()), http.StatusTemporaryRedirect)
-	}
+	state, _ := uuid.NewV4()
+	http.Redirect(data.Response, data.Request, googleOAuthConf.AuthCodeURL(state.String()), http.StatusTemporaryRedirect)
 }
 
 func handleGitHubLogin(data models.ResponseStruct) {
-	if strings.HasSuffix(data.Request.RequestURI, "/callback") {
-		handleGitHubCallback(data)
-	} else {
-		state, _ := uuid.NewV4()
-		http.Redirect(data.Response, data.Request, githubOAuthConf.AuthCodeURL(state.String()), http.StatusTemporaryRedirect)
-	}
+	state, _ := uuid.NewV4()
+	http.Redirect(data.Response, data.Request, githubOAuthConf.AuthCodeURL(state.String()), http.StatusTemporaryRedirect)
 }
 
 func handleGoogleCallback(data models.ResponseStruct) {
 	token, err := googleOAuthConf.Exchange(data.Request.Context(), data.Request.URL.Query().Get("code"))
+	if err != nil {
+		data.Error.Consume(err).LogError()
+		return
+	}
 	resp, err := googleOAuthConf.Client(data.Request.Context(), token).Get("https://www.googleapis.com/oauth2/v2/userinfo")
 	if err != nil || resp == nil {
-		http.Redirect(data.Response, data.Request, "/user/login", http.StatusTemporaryRedirect)
+		data.Error.Consume(err).LogError()
+		// http.redirect(data.response, data.request, "/user/login", http.statustemporaryredirect)
 		return
 	}
 	defer resp.Body.Close()
@@ -70,9 +67,14 @@ func handleGoogleCallback(data models.ResponseStruct) {
 
 func handleGitHubCallback(data models.ResponseStruct) {
 	token, err := githubOAuthConf.Exchange(data.Request.Context(), data.Request.URL.Query().Get("code"))
+	if err != nil {
+		data.Error.Consume(err).LogError()
+		return
+	}
 	resp, err := githubOAuthConf.Client(data.Request.Context(), token).Get("https://api.github.com/user")
 	if err != nil || resp == nil {
-		http.Redirect(data.Response, data.Request, "/user/login", http.StatusTemporaryRedirect)
+		data.Error.Consume(err).LogError()
+		// http.Redirect(data.Response, data.Request, "/user/login", http.StatusTemporaryRedirect)
 		return
 	}
 	defer resp.Body.Close()
@@ -115,12 +117,14 @@ func createOrLoginUser(data models.ResponseStruct, provider, oauthID, email, use
 		}
 		err := user.AddOAuth()
 		if err != nil {
-			http.Redirect(data.Response, data.Request, "/user/login", http.StatusTemporaryRedirect)
+			data.Error.Consume(err).LogError()
+			// http.redirect(data.response, data.request, "/user/login", http.statustemporaryredirect)
 			return
 		}
 		user, err = models.GetUserByOAuth(provider, oauthID)
 		if err != nil {
-			http.Redirect(data.Response, data.Request, "/user/login", http.StatusTemporaryRedirect)
+			data.Error.Consume(err).LogError()
+			// http.redirect(data.response, data.request, "/user/login", http.statustemporaryredirect)
 			return
 		}
 	}
