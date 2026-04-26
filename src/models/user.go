@@ -9,18 +9,19 @@ import (
 )
 
 type User struct {
-	Id            int64
-	Username      string
-	Hash          string
-	Email         string
-	Role          string
-	LoggedIn      bool
-	OwnedPosts    Posts
-	OwnedComments Comments
-	OwnedLikes    Likes
-	OwnedDislikes Dislikes
-	Notifications  Notifications
+	Id                       int64
+	Username                 string
+	Hash                     string
+	Email                    string
+	Role                     string
+	LoggedIn                 bool
+	OwnedPosts               Posts
+	OwnedComments            Comments
+	OwnedLikes               Likes
+	OwnedDislikes            Dislikes
+	Notifications            Notifications
 	UnreadNotificationsCount int
+	Activities               Activities
 }
 
 func GetGuestUser() User {
@@ -287,8 +288,8 @@ func (u *User) GetNotifications() (Notifications, error) {
 					(&Error{}).Consume(err).LogError()
 				}
 				notifications[i].Target = comment
-			}
 		}
+	}
 	return notifications, nil
 }
 
