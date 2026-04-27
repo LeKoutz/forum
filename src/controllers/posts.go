@@ -30,7 +30,7 @@ func showPost(data models.ResponseStruct) {
 	post.Id = id_int
 	err = post.GetById()
 	if err != nil {
-		(&models.Error{}).Consume(err).LogAndRespondError(data.Response, data.User)
+		(&models.Error{}).Consume(models.ErrorContentNotFound).LogAndRespondError(data.Response, data.User)
 		return
 	}
 	comments, err := post.GetComments()
