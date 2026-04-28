@@ -88,9 +88,9 @@ This would result to start the server listening at: http://localhost:8080/
 
 #### Defaults
 
-`DB_PATH`: ./db.db
-`IP`: 127.0.0.1
-`PORT`: 8080
+- `DB_PATH`: ./db.db
+- `IP`: 127.0.0.1
+- `PORT`: 8080
 
 ### `mockgen`
 
@@ -103,7 +103,7 @@ running:
 
 #### Defaults
 
-`DB_PATH`: ./db.db
+- `DB_PATH`: ./db.db
 
 ### `hashgen`
 
