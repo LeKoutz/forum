@@ -1,9 +1,9 @@
 package views
 
 import (
-	"forum/src/models"
+	"forum/src/state"
 )
 
-func PostCreate(data models.ResponseStruct4ViewsIface) {
+func PostCreate(data state.StateView) {
 	data.SetView("post_create_view").WriteResponse()
 }

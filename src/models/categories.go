@@ -7,11 +7,17 @@ import (
 
 type Categories []Category
 
-func GetAllCategories() (Categories, error) {
+func (c *Categories) GetAll() error {
+	var err error
+	*c, err = getAllCategories()
+	return err
+}
+
+func getAllCategories() (Categories, error) {
 	rows, err := db.Query(`SELECT id, name, description FROM categories`)
 	if err != nil {
 		err = errors.Join(utils.GetFunctionName(), err)
-		return []Category{}, err
+		return nil, err
 	}
 	defer rows.Close()
 	var categories Categories
@@ -20,7 +26,7 @@ func GetAllCategories() (Categories, error) {
 		err = rows.Scan(&category.Id, &category.Name, &category.Description)
 		if err != nil {
 			err = errors.Join(utils.GetFunctionName(), err)
-			return []Category{}, err
+			return nil, err
 		}
 		categories = append(categories, category)
 	}
@@ -37,7 +43,13 @@ func (c *Categories) IsEmpty() bool {
 	return false
 }
 
-func GetCategoriesByPostId(post_id int64) (Categories, error) {
+func (p *Post) GetCategories() error {
+	var err error
+	p.Categories, err = getCategoriesByPostId(p.Id)
+	return err
+}
+
+func getCategoriesByPostId(post_id int64) (Categories, error) {
 	var categories Categories
 	rows, err := db.Query(`
 	SELECT c.id, c.name, c.description
@@ -60,20 +72,4 @@ func GetCategoriesByPostId(post_id int64) (Categories, error) {
 		categories = append(categories, category)
 	}
 	return categories, nil
-}
-
-func AddCategory(category Category) error {
-	err := category.ValidateCategory()
-	if err != nil {
-		return err
-	}
-	if (&category).DoesCategoryExist() {
-		return ErrorCategoryAlreadyExists
-	}
-	stmt, err := db.Prepare("INSERT INTO categories (name, description) VALUES (?, ?)")
-	if err != nil {
-		return err
-	}
-	_, err = stmt.Exec(category.Name, category.Description)
-	return err
 }

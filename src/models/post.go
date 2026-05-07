@@ -3,6 +3,7 @@ package models
 import (
 	"database/sql"
 	"errors"
+	"forum/src/ferror"
 	"forum/src/utils"
 )
 
@@ -26,13 +27,13 @@ type Post struct {
 
 func (p *Post) ValidatePost() error {
 	if len(p.Title) == 0 {
-		return ErrorPostTitleEmpty
+		return ferror.ErrorPostTitleEmpty
 	}
 	if len(p.Body) == 0 {
-		return ErrorPostBodyEmpty
+		return ferror.ErrorPostBodyEmpty
 	}
 	if p.Categories.IsEmpty() {
-		return ErrorPostHasNoCategory
+		return ferror.ErrorPostHasNoCategory
 	}
 	return nil
 }
@@ -85,11 +86,12 @@ func (p *Post) AddCategory(category Category) error {
 }
 
 func (p *Post) GetById() error {
+	utils.LogInfo("called it")
 	var ts string
 	err := db.QueryRow(`SELECT title, body, image_path, timestamp, user_id FROM posts WHERE id = ?`, p.Id).Scan(&p.Title, &p.Body, &p.ImagePath, &ts, &p.UserId)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			err = ErrorNoRows
+			err = ferror.ErrorNoRows
 			return err
 		} else {
 			err = errors.Join(utils.GetFunctionName(), err)
@@ -151,11 +153,9 @@ func (p *Post) GetComments() (Comments, error) {
 	ORDER BY c.timestamp ASC`, p.Id)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			err = ErrorNoRows
-			return Comments{}, err
+			return Comments{}, ferror.ErrorNoRows
 		} else {
-			err = errors.Join(utils.GetFunctionName(), err)
-			return Comments{}, err
+			return Comments{}, errors.Join(utils.GetFunctionName(), err)
 		}
 	}
 	defer rows.Close()

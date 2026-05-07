@@ -3,6 +3,7 @@ package models
 import (
 	"database/sql"
 	"errors"
+	"forum/src/ferror"
 	"forum/src/utils"
 	"net/mail"
 	"regexp"
@@ -17,6 +18,7 @@ type User struct {
 	Email                    string
 	LoggedIn                 bool
 	OAuthProvider            string
+	SessionId                string
 	Notifications            Notifications
 	UnreadNotificationsCount int
 	Activities               Activities
@@ -65,7 +67,7 @@ func GetUserByOAuthProviderAndEmail(provider, email string) (User, error) {
 	err := db.QueryRow(`SELECT id, email, username, oauth_provider FROM users WHERE oauth_provider = ? AND email = ?`, provider, email).Scan(&user.Id, &user.Email, &user.Username, &user.OAuthProvider)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return User{}, ErrorNoRows
+			return User{}, ferror.ErrorNoRows
 		}
 		return User{}, err
 	}
@@ -86,7 +88,7 @@ func getUserById(id int64) (User, error) {
 func (u *User) ValidateUsername() error {
 	unameMask := regexp.MustCompile(`^[a-zA-Z0-9_]{4,50}$`)
 	if !unameMask.MatchString((*u).Username) {
-		return ErrorInvalidUsername
+		return ferror.ErrorInvalidUsername
 	}
 	return nil
 }
@@ -116,7 +118,7 @@ func (u *User) Add() error {
 		return err
 	}
 	if IsEmailRegistered(u.Email) {
-		return ErrorEmailIsRegistered
+		return ferror.ErrorEmailIsRegistered
 	}
 	stmt, err := db.Prepare("INSERT INTO users (username, email, hash) VALUES (?, ?, ?)")
 	if err != nil {
@@ -134,10 +136,10 @@ func (u *User) AddOAuth() error {
 		return err
 	}
 	if IsEmailRegistered(u.Email) {
-		return ErrorEmailIsRegistered
+		return ferror.ErrorEmailIsRegistered
 	}
 	if !IsUniqueUsername(u.Username) {
-		return ErrorUsernameTaken
+		return ferror.ErrorUsernameTaken
 	}
 	stmt, err := db.Prepare("INSERT INTO users (username, email, oauth_provider) VALUES (?, ?, ?)")
 	if err != nil {
@@ -219,18 +221,19 @@ func (u *User) SetUserSession(session_key string) error {
 		err = errors.Join(utils.GetFunctionName(), err)
 		return err
 	}
-	_, err = stmt.Exec(session_key, (*u).Id)
+	_, err = stmt.Exec(session_key, u.Id)
 	if err != nil {
 		err = errors.Join(utils.GetFunctionName(), err)
 		return err
 	}
+	u.SessionId = session_key
 	return nil
 }
 
 func IsUniqueUsername(username string) bool {
 	usernames, err := GetAllUsernames()
 	if err != nil {
-		(&Error{}).Consume(err).LogError()
+		(&ferror.Error{}).Consume(err).LogError()
 		return false
 	}
 	return !slices.Contains(usernames, username)
@@ -239,7 +242,7 @@ func IsUniqueUsername(username string) bool {
 func IsUniqueEmail(email string) bool {
 	emails, err := GetAllUserEmails()
 	if err != nil {
-		(&Error{}).Consume(err).LogError()
+		(&ferror.Error{}).Consume(err).LogError()
 		return false
 	}
 	return !slices.Contains(emails, email)

@@ -3,6 +3,7 @@ package controllers
 import (
 	"testing"
 
+	"forum/src/ferror"
 	"forum/src/models"
 	"forum/src/utils"
 )
@@ -29,13 +30,13 @@ func TestAuth(t *testing.T) {
 			name:     "wrong password",
 			email:    "newuser@tester.er",
 			password: "wrongpassword",
-			want:     models.ErrorWrongPassword,
+			want:     ferror.ErrorWrongPassword,
 		},
 		{
 			name:     "user not found",
 			email:    "nonexistent@tester.er",
 			password: "notfound",
-			want:     models.ErrorNotRegistered,
+			want:     ferror.ErrorNotRegistered,
 		},
 	}
 	for _, tt := range tests {

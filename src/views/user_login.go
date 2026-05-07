@@ -1,9 +1,9 @@
 package views
 
 import (
-	"forum/src/models"
+	"forum/src/state"
 )
 
-func UserLogin(data models.ResponseStruct4ViewsIface) {
+func UserLogin(data state.StateView) {
 	data.SetView("user_login_view").WriteResponse()
 }

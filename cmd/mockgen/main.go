@@ -21,10 +21,8 @@ func mockGen(dbPath string) error {
 	}
 
 	for _, cat := range categories {
-		if !cat.DoesCategoryExist() {
-			if err := models.AddCategory(cat); err != nil {
-				utils.LogDebug(err)
-			}
+		if err := cat.Add(); err != nil {
+			utils.LogDebug(err)
 		}
 	}
 

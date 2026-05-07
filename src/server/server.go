@@ -1,12 +1,12 @@
 package server
 
 import (
-	"forum/src/controllers"
+	"forum/src/router"
 	"net/http"
 )
 
 func startServer(ip, port string) error {
 	mux := http.NewServeMux()
-	mux.HandleFunc("/", controllers.RoutesHandler)
+	mux.HandleFunc("/", router.RoutesHandler)
 	return http.ListenAndServe(ip+":"+port, mux)
 }

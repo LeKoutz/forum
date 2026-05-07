@@ -1,7 +1,7 @@
 package views
 
-import "forum/src/models"
+import "forum/src/state"
 
-func PostView(data models.ResponseStruct4ViewsIface) {
+func PostView(data state.StateView) {
 	data.SetView("post_view").WriteResponse()
 }

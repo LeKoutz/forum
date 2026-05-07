@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"forum/src/ferror"
 	"forum/src/utils"
 
 	"github.com/gofrs/uuid"
@@ -46,11 +47,11 @@ func SaveImage(file multipart.File) (string, error) {
 	}
 
 	if len(fileBytes) > MaxImageSize {
-		return "", ErrorImageTooBig
+		return "", ferror.ErrorImageTooBig
 	}
 
 	if !isValidImageType(fileBytes[:512]) {
-		return "", ErrorInvalidImageType
+		return "", ferror.ErrorInvalidImageType
 	}
 
 	ext := getImageExtension(fileBytes)

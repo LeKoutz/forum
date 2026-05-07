@@ -1,9 +1,9 @@
 package views
 
 import (
-	"forum/src/models"
+	"forum/src/state"
 )
 
-func Index(data models.ResponseStruct4ViewsIface) {
+func Index(data state.StateView) {
 	data.SetView("index_view").WriteResponse()
 }

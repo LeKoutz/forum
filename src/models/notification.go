@@ -3,17 +3,17 @@ package models
 import "forum/src/utils"
 
 type Notification struct {
-	Id        int64
-	UserId    int64
-	ActorId   int64
-	Actor     User
-	Type      string
-	Post      Post
-	PostId    int64
-	Comment	  Comment
-	CommentId int64
+	Id              int64
+	UserId          int64
+	ActorId         int64
+	Actor           User
+	Type            string
+	Post            Post
+	PostId          int64
+	Comment         Comment
+	CommentId       int64
 	TimestampString string
-	Read      bool
+	Read            bool
 }
 
 func (n *Notification) Add() error {
@@ -49,7 +49,7 @@ func (comment *Comment) CreateCommentNotification(post Post) error {
 		UserId:    post.User.Id,
 		ActorId:   comment.UserId,
 		Type:      "comment",
-		PostId:	   comment.PostId,
+		PostId:    comment.PostId,
 		CommentId: comment.Id,
 	}
 	err := CreateNotification(notification)
@@ -65,7 +65,7 @@ func (comment *Comment) CreateReactionNotification(userId int64, t string) error
 		ActorId:   userId,
 		CommentId: comment.Id,
 		PostId:    comment.PostId,
-		Type: t,
+		Type:      t,
 	}
 	err := CreateNotification(notification)
 	if err != nil {
@@ -78,8 +78,8 @@ func (post *Post) CreateReactionNotification(userId int64, t string) error {
 	notification := Notification{
 		UserId:  post.User.Id,
 		ActorId: userId,
-		Type: t,
-		PostId: post.Id,
+		Type:    t,
+		PostId:  post.Id,
 	}
 	err := CreateNotification(notification)
 	if err != nil {

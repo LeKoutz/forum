@@ -1,7 +1,7 @@
 package views
 
-import "forum/src/models"
+import "forum/src/state"
 
-func UserActivity(data models.ResponseStruct4ViewsIface) {
+func UserActivity(data state.StateView) {
 	data.SetView("user_activities").WriteResponse()
 }

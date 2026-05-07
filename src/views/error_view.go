@@ -1,9 +1,9 @@
 package views
 
 import (
-	"forum/src/models"
+	"forum/src/state"
 )
 
-func ErrorView(data models.ResponseStruct4ViewsIface) {
+func ErrorView(data state.StateView) {
 	data.SetView("error_view").WriteResponse()
 }

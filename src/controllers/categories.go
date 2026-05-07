@@ -1,66 +1,57 @@
 package controllers
 
 import (
+	"forum/src/ferror"
 	"forum/src/models"
+	"forum/src/state"
 	"forum/src/utils"
-	"forum/src/views"
 	"strings"
 )
 
-func parseCategoryId(data models.ResponseStruct) (int64, error) {
-	id, ok := strings.CutPrefix(data.Request.RequestURI, "/category/view/")
+func ParseCategoryId(data state.StateController) (int64, error) {
+	id, ok := strings.CutPrefix(data.GetRequest().RequestURI, "/category/view/")
 	if !ok || len(id) == 0 {
-		return 0, models.ErrorCategoryEmptyId
+		return 0, ferror.ErrorCategoryEmptyId
 	}
 	categoryId, err := utils.StringToInt64(id)
 	if err != nil {
-		return 0, models.ErrorInvalidCategoryId
+		return 0, ferror.ErrorInvalidCategoryId
 	}
 	return categoryId, nil
 }
 
-func showCategories(data models.ResponseStruct) {
-	categories, err := models.GetAllCategories()
+func ShowCategories(data state.StateController) error {
+	err := data.EditCategories().GetAll()
 	if err != nil {
-		(&models.Error{}).Consume(err).LogAndRespondError(data.Response, data.User)
-		return
+		return err
 	}
-	data.SetCategories(categories)
-	views.Categories(&data)
+	return nil
 }
 
-func showCategory(data models.ResponseStruct) {
-	var category models.Category
+func ShowCategory(data state.StateController) error {
 	var err error
-	category.Id, err = parseCategoryId(data)
+	data.EditCategory().Id, err = ParseCategoryId(data)
 	if err != nil {
-		(&models.Error{}).Consume(err).LogAndRespondError(data.Response, data.User)
-		return
+		return err
 	}
-	err = category.GetCategoryById()
+	err = data.EditCategory().GetCategoryById()
 	if err != nil {
-		(&models.Error{}).Consume(err).LogAndRespondError(data.Response, data.User)
-		return
+		return err
 	}
-	data.Categories = models.Categories{category}
-	posts, err := models.GetPostsByCategoryId(category.Id)
+	posts, err := models.GetPostsByCategoryId(data.GetCategory().Id)
 	if err != nil {
-		(&models.Error{}).Consume(err).LogAndRespondError(data.Response, data.User)
-		return
+		return err
 	}
 	for i := range posts {
 		err = posts[i].GetReactions()
 		if err != nil {
-			(&models.Error{}).Consume(err).LogAndRespondError(data.Response, data.User)
-			return
+			return err
 		}
-		err = posts[i].GetReactionsByUserId(data.User.Id)
+		err = posts[i].GetReactionsByUserId(data.GetUser().Id)
 		if err != nil {
-			(&models.Error{}).Consume(err).LogAndRespondError(data.Response, data.User)
-			return
+			return err
 		}
 	}
-	data.Posts = posts
 	data.SetPosts(posts)
-	views.Category(&data)
+	return nil
 }

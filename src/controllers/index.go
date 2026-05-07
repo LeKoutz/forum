@@ -1,16 +1,7 @@
 package controllers
 
-import (
-	"forum/src/models"
-	"forum/src/views"
-)
+import "forum/src/state"
 
-func Index(data models.ResponseStruct) {
-	categories, err := models.GetAllCategories()
-	if err != nil {
-		(&models.Error{}).Consume(err).LogAndRespondError(data.Response, data.User)
-		return
-	}
-	data.SetCategories(categories)
-	views.Index(&data)
+func Index(data state.StateController) error {
+	return data.EditCategories().GetAll()
 }

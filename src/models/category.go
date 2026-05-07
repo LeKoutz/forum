@@ -2,7 +2,10 @@ package models
 
 import (
 	"errors"
+	"forum/src/ferror"
 	"forum/src/utils"
+
+	"github.com/mattn/go-sqlite3"
 )
 
 type Category struct {
@@ -26,25 +29,35 @@ func (category *Category) GetCategoryById() error {
 }
 
 func (c *Category) ValidateCategory() error {
-	if len((*c).Name) == 0 {
-		return ErrorCategoryNameEmpty
+	if len(c.Name) == 0 {
+		return ferror.ErrorCategoryNameEmpty
 	}
-	if len((*c).Name) >= 128 {
-		return ErrorCategoryNameTooLong
+	if len(c.Name) >= 128 {
+		return ferror.ErrorCategoryNameTooLong
 	}
 	return nil
 }
 
-func (c *Category) DoesCategoryExist() bool {
-	categories, err := GetAllCategories()
+func (c *Category) Add() error {
+	return addCategory(*c)
+}
+
+func addCategory(category Category) error {
+	err := category.ValidateCategory()
 	if err != nil {
-		(&Error{}).Consume(err).LogError()
-		return false
+		return err
 	}
-	for _, category := range categories {
-		if category.Name == (*c).Name {
-			return true
+	stmt, err := db.Prepare("INSERT INTO categories (name, description) VALUES (?, ?)")
+	if err != nil {
+		return err
+	}
+	_, err = stmt.Exec(category.Name, category.Description)
+	if err != nil {
+		if sqliteErr, ok := err.(sqlite3.Error); ok {
+			if sqliteErr.Code == sqlite3.ErrConstraint && sqliteErr.ExtendedCode == sqlite3.ErrConstraintUnique {
+				return ferror.ErrorCategoryAlreadyExists
+			}
 		}
 	}
-	return false
+	return err
 }

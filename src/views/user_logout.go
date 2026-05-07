@@ -1,9 +1,9 @@
 package views
 
 import (
-	"forum/src/models"
+	"forum/src/state"
 )
 
-func UserLogout(data models.ResponseStruct4ViewsIface) {
+func UserLogout(data state.StateView) {
 	data.SetView("user_logout_view").WriteResponse()
 }

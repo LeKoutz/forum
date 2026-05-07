@@ -2,279 +2,169 @@ package controllers
 
 import (
 	"errors"
+	"forum/src/ferror"
 	"forum/src/models"
+	"forum/src/state"
 	"forum/src/utils"
-	"forum/src/views"
 	"net/http"
 	"regexp"
-	"time"
 
 	"github.com/gofrs/uuid"
 )
 
-func userLogin(data models.ResponseStruct) {
-	if data.User.LoggedIn {
-		Index(*data.SetErrorConsume(models.ErrorAlreadyLoggedIn))
-		return
-	}
-	switch data.Request.Method {
-	case http.MethodPost:
-		attemptLogin(data)
-	case http.MethodGet:
-		views.UserLogin(&data)
-	default:
-		data.SetErrorConsume(models.ErrorMethodNotAllowed).WriteResponse()
-	}
-}
-
-func userLogout(data models.ResponseStruct) {
+func UserLogout(data state.StateController) error {
 	GuestUser := models.GetGuestUser()
-	cookie, err := data.Request.Cookie("__Host-FRMSessionID")
+	cookie, err := data.GetRequest().Cookie("__Host-FRMSessionID")
 	if errors.Is(err, http.ErrNoCookie) {
-		data.SetUser(GuestUser).SetErrorConsume(models.ErrorAlreadyLoggedOut)
-		views.ErrorView(&data)
-		// data.SetView("error_view").WriteResponse()
-		return
+		return ferror.ErrorAlreadyLoggedOut
 	}
 	user, err := models.GetUserBySession(cookie.Value)
 	if err != nil {
-		data.SetUser(user)
-		data.SetErrorConsume(err)
-		views.UserRegister(&data)
-		return
+		return err
 	}
 	err = user.SetUserSession("")
 	if err != nil {
-		data.SetUser(user)
-		data.SetErrorConsume(err)
-		views.UserRegister(&data)
-		return
+		return err
 	}
-	http.SetCookie(data.Response, nullifyCookie(cookie))
+	http.SetCookie(*data.EditResponse(), UnsetCookie())
 	data.SetUser(GuestUser)
-	data.Message.Has = true
-	data.Message.Type = "Success"
-	data.Message.Content = "Logout successful"
-	views.UserLogout(&data)
+	data.SetMessage(models.Message{Has: true, Type: "Success", Content: "Logout successful"})
+	return nil
 }
 
-func nullifyCookie(cookie *http.Cookie) *http.Cookie {
-	cookie = &http.Cookie{
-		Name:     "__Host-FRMSessionID",
-		Value:    "",
-		Path:     "/",
-		Expires:  time.Unix(0, 0),
-		HttpOnly: true,
-		Secure:   true,
-		SameSite: http.SameSite(http.SameSiteStrictMode),
-	}
-	return cookie
-}
-
-func attemptLogin(data models.ResponseStruct) {
+func AttemptLogin(data state.StateController) error {
 	var email string
 	var password string
 	var err error
-	if len(data.Request.Form.Get("email")) != 0 {
-		email = data.Request.Form.Get("email")
+	if len(data.GetRequest().Form.Get("email")) != 0 {
+		email = data.GetRequest().Form.Get("email")
 	} else {
-		data.SetErrorConsume(models.ErrorEmailFieldEmpty)
-		views.UserLogin(&data)
-		return
+		return ferror.ErrorEmailFieldEmpty
 	}
-	if len(data.Request.Form.Get("password")) != 0 {
-		password = data.Request.Form.Get("password")
+	if len(data.GetRequest().Form.Get("password")) != 0 {
+		password = data.GetRequest().Form.Get("password")
 	} else {
-		data.SetErrorConsume(models.ErrorPasswordFieldEmpty)
-		views.UserLogin(&data)
-		return
+		return ferror.ErrorPasswordFieldEmpty
 	}
 	err = Auth(email, password)
 	if err != nil {
-		data.User = models.GetGuestUser()
-		if !errors.Is(err, models.ErrorWrongPassword) && !errors.Is(err, models.ErrorNotRegistered) {
-			(&models.Error{}).Consume(err).LogError()
-			data.SetErrorConsume(models.ErrorInternalServerError)
-			views.ErrorView(&data)
-			return
+		data.SetUser(models.GetGuestUser())
+		if !errors.Is(err, ferror.ErrorWrongPassword) && !errors.Is(err, ferror.ErrorNotRegistered) {
+			return ferror.ErrorInternalServerError
 		}
-		data.SetErrorConsume(err)
-		views.UserLogin(&data)
-		return
+		return err
 	}
 	sessionValue, err := uuid.NewV4()
 	if err != nil {
-		data.User = models.GetGuestUser()
-		data.SetErrorConsume(err)
-		views.UserRegister(&data)
-		return
+		data.SetUser(models.GetGuestUser())
+		return err
 	}
-	data.User, err = models.GetUserByEmail(email)
+	user, err := models.GetUserByEmail(email)
 	if err != nil {
-		data.User = models.GetGuestUser()
-		data.SetErrorConsume(err)
-		views.UserRegister(&data)
-		return
+		data.SetUser(models.GetGuestUser())
+		return err
 	}
-	data.User.LoggedIn = true
-	err = data.User.SetUserSession(sessionValue.String())
+	data.SetUser(user).EditUser().LoggedIn = true
+	err = data.EditUser().SetUserSession(sessionValue.String())
 	if err != nil {
-		data.User = models.GetGuestUser()
-		data.SetErrorConsume(err)
-		views.UserRegister(&data)
-		return
+		data.SetUser(models.GetGuestUser())
+		return err
 	}
-	cookie := &http.Cookie{
-		Name:     "__Host-FRMSessionID",
-		Value:    sessionValue.String(),
-		Path:     "/",
-		Expires:  time.Now().Add(24*time.Hour),
-		Secure:   true,
-		HttpOnly: true,
-		SameSite: http.SameSite(http.SameSiteStrictMode),
-	}
-	http.SetCookie(data.Response, cookie)
-	http.Redirect(data.Response, data.Request, "/", http.StatusSeeOther)
+	http.SetCookie(*data.EditResponse(), SetCookie(data.GetUser()))
+	return nil
 }
 
-func userRegister(data models.ResponseStruct) {
-	if data.User.LoggedIn {
-		Index(*data.SetErrorConsume(models.ErrorAlreadyLoggedIn))
-		return
-	}
-	switch data.Request.Method {
-	case http.MethodGet:
-		views.UserRegister(&data)
-		return
-	case http.MethodPost:
-		attemptRegister(data)
-		return
-	default:
-		data.SetErrorConsume(models.ErrorMethodNotAllowed).WriteResponse()
-	}
-}
-
-func attemptRegister(data models.ResponseStruct) {
+func AttemptRegister(data state.StateController) error {
 	var err error
-	if len(data.Request.FormValue("username")) == 0 ||
-		len(data.Request.FormValue("email")) == 0 ||
-		len(data.Request.FormValue("password1")) == 0 ||
-		len(data.Request.FormValue("password2")) == 0 {
-		data.SetErrorConsume(models.ErrorBadRequest)
-		views.UserRegister(&data)
-		return
+	if  len(data.GetRequest().FormValue("username")) == 0 ||
+		len(data.GetRequest().FormValue("email")) == 0 ||
+		len(data.GetRequest().FormValue("password1")) == 0 ||
+		len(data.GetRequest().FormValue("password2")) == 0 {
+		return ferror.ErrorBadRequest
 	}
-	data.User.Username = data.Request.FormValue("username")
-	data.User.Email = data.Request.FormValue("email")
-	if err = data.User.ValidateUser(); err != nil {
-		data.SetUser(data.User).SetErrorConsume(err)
-		views.UserRegister(&data)
-		return
+	data.EditUser().Username = data.GetRequest().FormValue("username")
+	data.EditUser().Email = data.GetRequest().FormValue("email")
+	if err = data.EditUser().ValidateUser(); err != nil {
+		return err
 	}
-	if models.IsEmailRegistered(data.User.Email) {
-		data.SetUser(data.User).SetErrorConsume(models.ErrorEmailIsRegistered)
-		views.UserRegister(&data)
-		return
+	if models.IsEmailRegistered(data.GetUser().Email) {
+		return ferror.ErrorEmailIsRegistered
 	}
-	if !models.IsUniqueUsername(data.User.Username) {
-		data.SetUser(data.User).SetErrorConsume(models.ErrorUsernameTaken)
-		views.UserRegister(&data)
-		return
+	if !models.IsUniqueUsername(data.GetUser().Username) {
+		return ferror.ErrorUsernameTaken
 	}
-	if !CompareRegistrationPasswords(data.Request.FormValue("password1"), data.Request.FormValue("password2")) {
-		data.SetUser(data.User).SetErrorConsume(models.ErrorPasswordMismatch)
-		views.UserRegister(&data)
-		return
+	if !CompareRegistrationPasswords(data.GetRequest().FormValue("password1"), data.GetRequest().FormValue("password2")) {
+		return ferror.ErrorPasswordMismatch
 	}
-	password := data.Request.FormValue("password1")
-	if err = validatePasswordStrength(password); err != nil {
-		data.SetUser(data.User).SetErrorConsume(err)
-		views.UserRegister(&data)
-		return
+	password := data.GetRequest().FormValue("password1")
+	if err = ValidatePasswordStrength(password); err != nil {
+		return err
 	}
-	data.User.Hash, err = utils.HashPassword(password)
+	data.EditUser().Hash, err = utils.HashPassword(password)
 	if err != nil {
-		data.SetUser(data.User).SetErrorConsume(err)
-		views.UserRegister(&data)
-		return
+		return err
 	}
-	if err = data.User.Add(); err != nil {
-		data.SetUser(data.User).SetErrorConsume(models.ErrorInvalidUser)
-		views.UserRegister(&data)
-		return
+	if err = data.EditUser().Add(); err != nil {
+		return ferror.ErrorInvalidUser
 	}
 	data.SetUser(models.GetGuestUser())
-	data.Message.Content = "Registration was successful"
-	data.Message.Type = "Success"
-	data.Message.Has = true
-	views.UserLogin(&data)
+	data.SetMessage(models.Message{
+		Content: "Registration was successful",
+		Type: "Success",
+		Has: true})
+	return nil
 }
 
 // Strong password validation. Makes sure the password is in between 10-16
 // characters and includes letters, numbers and/or punctuation symbols
-func validatePasswordStrength(password string) error {
+func ValidatePasswordStrength(password string) error {
 	unameMask := regexp.MustCompile(`^[[:punct:][:alnum:]]{10,16}$`)
 	if !unameMask.MatchString(password) {
-		return models.ErrorWeakPassword
+		return ferror.ErrorWeakPassword
 	}
 	return nil
 }
 
-func showUserPosts(data models.ResponseStruct) {
-	posts, err := data.User.GetPosts()
+func GetUserPosts(data state.StateController) error {
+	posts, err := data.EditUser().GetPosts()
 	if err != nil {
-		(&models.Error{}).Consume(err).LogAndRespondError(data.Response, data.User)
-		return
+		return err
 	}
 	for i := range posts {
 		err = posts[i].GetReactions()
 		if err != nil {
-			(&models.Error{}).Consume(err).LogAndRespondError(data.Response, data.User)
-			return
+			return err
 		}
-		err = posts[i].GetReactionsByUserId(data.User.Id)
+		err = posts[i].GetReactionsByUserId(data.GetUser().Id)
 		if err != nil {
-			(&models.Error{}).Consume(err).LogAndRespondError(data.Response, data.User)
-			return
+			return err
 		}
 	}
-	data.Posts = posts
-	views.PostsView(&data)
+	data.SetPosts(posts)
+	return nil
 }
 
-func showUserLikedPosts(data models.ResponseStruct) {
+func GetUserLikedPosts(data state.StateController) error {
 	var err error
 	var posts models.Posts
-	posts, err = data.User.GetLikedPosts()
+	posts, err = data.EditUser().GetLikedPosts()
 	if err != nil {
-		(&models.Error{}).Consume(err).LogAndRespondError(data.Response, data.User)
-		return
+		return err
 	}
 	for i := range posts {
 		err = posts[i].GetReactions()
 		if err != nil {
-			(&models.Error{}).Consume(err).LogAndRespondError(data.Response, data.User)
-			return
+			return err
 		}
-		err = posts[i].GetReactionsByUserId(data.User.Id)
+		err = posts[i].GetReactionsByUserId(data.GetUser().Id)
 		if err != nil {
-			(&models.Error{}).Consume(err).LogAndRespondError(data.Response, data.User)
-			return
+			return err
 		}
 	}
-	data.Posts = posts
-	views.PostsView(&data)
+	data.SetPosts(posts)
+	return nil
 }
 
-func showUserView(data models.ResponseStruct) {
-	views.UserView(&data)
-}
-
-func showUserActivity(data models.ResponseStruct) {
-	err := data.User.GetActivity()
-	if err != nil {
-		(&models.Error{}).Consume(models.ErrorInternalServerError).LogAndRespondError(data.Response, data.User)
-		return
-	}
-	views.UserActivity(&data)
+func GetUserActivity(data state.StateController) error {
+	return data.EditUser().GetActivity()
 }

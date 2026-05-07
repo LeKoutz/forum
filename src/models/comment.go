@@ -2,6 +2,7 @@ package models
 
 import (
 	"errors"
+	"forum/src/ferror"
 	"forum/src/utils"
 )
 
@@ -21,18 +22,18 @@ type Comment struct {
 
 func (c *Comment) ValidateComment() error {
 	if len(c.Body) == 0 {
-		return ErrorCommentEmpty
+		return ferror.ErrorCommentEmpty
 	}
 	if len(c.Body) > 1000 {
-		return ErrorCommentTooLong
+		return ferror.ErrorCommentTooLong
 	}
 	return nil
 }
 
-func (c *Comment) Add() (int64, error) {
+func (c *Comment) Add() error {
 	if err := c.ValidateComment(); err != nil {
 		err = errors.Join(utils.GetFunctionName(), err)
-		return 0, err
+		return err
 	}
 	res, err := db.Exec(
 		"INSERT INTO comments (post_id, user_id, body, timestamp) VALUES (?, ?, ?, ?)",
@@ -41,12 +42,12 @@ func (c *Comment) Add() (int64, error) {
 		c.Body,
 		utils.GetCurrentTimestamp(),
 	)
-	commentId, err := res.LastInsertId()
+	c.Id, err = res.LastInsertId()
 	if err != nil {
 		err = errors.Join(utils.GetFunctionName(), err)
-		return 0, err
+		return err
 	}
-	return commentId, nil
+	return nil
 }
 
 func (c *Comment) GetReactions() error {

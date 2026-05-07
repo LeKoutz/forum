@@ -3,6 +3,7 @@ package server
 import (
 	"fmt"
 	"forum/src/models"
+	"forum/src/state"
 	"forum/src/utils"
 	"log"
 	"os"
@@ -38,7 +39,7 @@ func Main(args []string) {
 		case "--version":
 			programName := filepath.Base(args[0])
 			version := utils.GetVersion()
-			fmt.Println(programName+"-"+version)
+			fmt.Println(programName + "-" + version)
 			os.Exit(0)
 		default:
 			positionalArgs = append(positionalArgs, args[i])
@@ -64,7 +65,7 @@ func Main(args []string) {
 		os.Exit(1)
 	}
 
-	if err := models.InitTemplates(); err != nil {
+	if err := state.InitTemplates(); err != nil {
 		fmt.Printf("Error initializing templates: %s\n", err.Error())
 		os.Exit(1)
 	}

@@ -1,4 +1,4 @@
-package models
+package ferror
 
 import (
 	"errors"
@@ -48,9 +48,9 @@ var (
 	ErrorFailedToGetCaller       = errors.New("Failed to get caller information")
 	ErrorNoRows                  = errors.New("No rows")
 	ErrorEmailNotFoundForOAuth   = errors.New("Could not associate email with given OAuth provider. Try to login with a password or another provider.")
-	ErrorAccessToken			 = errors.New("Failed to retrieve access token")
-	ErrorCookieNotFound			 = errors.New("State cookie not found")
-	ErrorInvalidOAuthState		 = errors.New("Invalid OAuth state")
+	ErrorAccessToken             = errors.New("Failed to retrieve access token")
+	ErrorCookieNotFound          = errors.New("State cookie not found")
+	ErrorInvalidOAuthState       = errors.New("Invalid OAuth state")
 	ErrorContentNotFound         = errors.New("Content not found. It doesn't exist or it may have been deleted")
 )
 
@@ -112,15 +112,15 @@ func (e *Error) LogError() {
 	log.Printf("Error: %s", e.Message)
 }
 
-// Responds *Error to user with the error_view template
-func (e *Error) RespondError(res http.ResponseWriter, user User) {
-	data := ResponseStruct{}
-	data.Init().SetResponse(res)
-	data.SetError(*e).SetUser(user).SetView("error_view").WriteResponse()
-}
-
-// Logs *Error to terminal and responds to user with error_view template
-func (e *Error) LogAndRespondError(res http.ResponseWriter, user User) {
-	e.LogError()
-	e.RespondError(res, user)
-}
+// // Responds *Error to user with the error_view template
+// func (e *Error) RespondError(res http.ResponseWriter, user models.User) {
+// 	data := state.State{}
+// 	data.Init().SetResponse(res)
+// 	data.SetError(*e).SetUser(user).SetView("error_view").WriteResponse()
+// }
+//
+// // Logs *Error to terminal and responds to user with error_view template
+// func (e *Error) LogAndRespondError(res http.ResponseWriter, user User) {
+// 	e.LogError()
+// 	e.RespondError(res, user)
+// }

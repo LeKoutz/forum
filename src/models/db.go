@@ -3,6 +3,7 @@ package models
 import (
 	"database/sql"
 	"errors"
+	"forum/src/ferror"
 	"forum/src/utils"
 	"os"
 	"path"
@@ -77,7 +78,7 @@ func runMigrations(db *sql.DB) error {
 	applied := MigrationsEnabled{}
 	_, x, _, ok := runtime.Caller(0)
 	if !ok {
-		return ErrorFailedToGetCaller
+		return ferror.ErrorFailedToGetCaller
 	}
 	migrations_dir := path.Join(path.Dir(x), "..", "..", migrations_dir)
 	utils.LogDebug(x)
@@ -99,7 +100,7 @@ func runMigrations(db *sql.DB) error {
 				return err
 			}
 			if strings.HasSuffix(file.Name(), ".sql") {
-				utils.LogInfo("Running migration file: "+file.Name())
+				utils.LogInfo("Running migration file: " + file.Name())
 				query := string(bytes)
 				_, err = db.Exec(query)
 				if err != nil {
