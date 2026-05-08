@@ -1,11 +1,8 @@
 package models
 
 import (
-	"errors"
+	"forum/src/db"
 	"forum/src/ferror"
-	"forum/src/utils"
-
-	"github.com/mattn/go-sqlite3"
 )
 
 type Category struct {
@@ -19,15 +16,6 @@ func (c *Category) IsEmpty() bool {
 	return c == nil || *c == Category{}
 }
 
-func (category *Category) GetCategoryById() error {
-	err := db.QueryRow(`SELECT name, description FROM categories WHERE id = ?`, category.Id).Scan(&category.Name, &category.Description)
-	if err != nil {
-		err = errors.Join(utils.GetFunctionName(), err)
-		return err
-	}
-	return nil
-}
-
 func (c *Category) ValidateCategory() error {
 	if len(c.Name) == 0 {
 		return ferror.ErrorCategoryNameEmpty
@@ -39,25 +27,13 @@ func (c *Category) ValidateCategory() error {
 }
 
 func (c *Category) Add() error {
-	return addCategory(*c)
-}
-
-func addCategory(category Category) error {
-	err := category.ValidateCategory()
+	var err error
+	err = c.ValidateCategory()
 	if err != nil {
 		return err
 	}
-	stmt, err := db.Prepare("INSERT INTO categories (name, description) VALUES (?, ?)")
-	if err != nil {
-		return err
-	}
-	_, err = stmt.Exec(category.Name, category.Description)
-	if err != nil {
-		if sqliteErr, ok := err.(sqlite3.Error); ok {
-			if sqliteErr.Code == sqlite3.ErrConstraint && sqliteErr.ExtendedCode == sqlite3.ErrConstraintUnique {
-				return ferror.ErrorCategoryAlreadyExists
-			}
-		}
-	}
-	return err
+	return db.AddCategory(db.CategoryRow{
+		Name: c.Name,
+		Description: c.Description,
+	})
 }

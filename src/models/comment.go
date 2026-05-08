@@ -2,6 +2,7 @@ package models
 
 import (
 	"errors"
+	"forum/src/db"
 	"forum/src/ferror"
 	"forum/src/utils"
 )
@@ -30,33 +31,43 @@ func (c *Comment) ValidateComment() error {
 	return nil
 }
 
-func (c *Comment) Add() error {
-	if err := c.ValidateComment(); err != nil {
-		err = errors.Join(utils.GetFunctionName(), err)
-		return err
+func (c *Comment) ToCommentRow() *db.CommentRow {
+	return &db.CommentRow{
+		Id: c.Id,
+		Body: c.Body,
+		TimestampString: c.TimestampString,
+		UserId: c.UserId,
+		PostId: c.PostId,
 	}
-	res, err := db.Exec(
-		"INSERT INTO comments (post_id, user_id, body, timestamp) VALUES (?, ?, ?, ?)",
-		c.PostId,
-		c.UserId,
-		c.Body,
-		utils.GetCurrentTimestamp(),
-	)
-	c.Id, err = res.LastInsertId()
+}
+
+func (c *Comment) FromCommentRow(cr *db.CommentRow) {
+	c = &Comment{
+		Id: cr.Id,
+		Body: cr.Body,
+		TimestampString: cr.TimestampString,
+		UserId: cr.UserId,
+		PostId: cr.PostId,
+	}
+}
+
+func (c *Comment) Add() error {
+	var err error
+	err = c.ValidateComment()
 	if err != nil {
 		err = errors.Join(utils.GetFunctionName(), err)
 		return err
 	}
-	return nil
+	return db.AddComment(c.ToCommentRow())
 }
 
 func (c *Comment) GetReactions() error {
 	var err error
-	(*c).Likes, err = getLikesCountByCommentId((*c).Id)
+	c.Likes, err = getLikesCountByCommentId((*c).Id)
 	if err != nil {
 		return err
 	}
-	(*c).Dislikes, err = getDislikesCountByCommentId((*c).Id)
+	c.Dislikes, err = getDislikesCountByCommentId((*c).Id)
 	if err != nil {
 		return err
 	}
@@ -76,17 +87,10 @@ func (c *Comment) GetReactionsByUserId(user_id int64) error {
 	return nil
 }
 
-func (c *Comment) GetCommentById() error {
-	var ts string
-	err := db.QueryRow(
-		`SELECT id, post_id, user_id, body, timestamp
-		FROM comments
-		WHERE id = ?`, c.Id).Scan(&c.Id, &c.PostId, &c.UserId, &c.Body, &ts)
-	if err != nil {
-		err = errors.Join(utils.GetFunctionName(), err)
-		return err
-	}
-	t, err := utils.ConvertStringToTime(ts)
+func (c *Comment) GetById() error {
+	var err error
+	err = c.ToCommentRow().GetCommentById()
+	t, err := utils.ConvertStringToTime(c.TimestampString)
 	if err != nil {
 		err = errors.Join(utils.GetFunctionName(), err)
 		return err
@@ -95,42 +99,10 @@ func (c *Comment) GetCommentById() error {
 	return nil
 }
 
-func (c *Comment) Delete() error {
-	tx, err := db.Begin()
-	if err != nil {
-		err = errors.Join(utils.GetFunctionName(), err)
-		return err
-	}
-	_, err = tx.Exec("DELETE FROM reactions WHERE comment_id = ?", c.Id)
-	if err != nil {
-		tx.Rollback()
-		err = errors.Join(utils.GetFunctionName(), err)
-		return err
-	}
-	_, err = tx.Exec("DELETE FROM comments WHERE id = ?", c.Id)
-	if err != nil {
-		tx.Rollback()
-		err = errors.Join(utils.GetFunctionName(), err)
-		return err
-	}
-	_, err = tx.Exec("DELETE FROM notifications WHERE comment_id = ?", c.Id)
-	if err != nil {
-		tx.Rollback()
-		err = errors.Join(utils.GetFunctionName(), err)
-		return err
-	}
-	return tx.Commit()
-}
-
 func (c *Comment) Update() error {
 	if err := c.ValidateComment(); err != nil {
 		err = errors.Join(utils.GetFunctionName(), err)
 		return err
 	}
-	_, err := db.Exec("UPDATE comments SET body = ? WHERE id = ?", c.Body, c.Id)
-	if err != nil {
-		err = errors.Join(utils.GetFunctionName(), err)
-		return err
-	}
-	return nil
+	return c.ToCommentRow().Update()
 }

@@ -2,30 +2,23 @@ package models
 
 import (
 	"errors"
+	"forum/src/db"
 	"forum/src/utils"
 )
 
 type Comments []Comment
 
-func GetCommentsByUserId(id int64) (Comments, error) {
+func (u *User) GetCommentsByUserId() (Comments, error) {
 	var comments Comments
-	rows, err := db.Query(`
-	SELECT id, post_id, body, timestamp, user_id
-	FROM comments
-	WHERE user_id = ?`, id)
+	var err error
+	comment_rows, err := db.GetCommentsByUserId(u.Id)
 	if err != nil {
-		err = errors.Join(utils.GetFunctionName(), err)
-		return Comments{}, err
+		return comments, err
 	}
-	for rows.Next() {
+	for _, comment_row := range comment_rows {
 		var comment Comment
-		var ts string
-		err = rows.Scan(&comment.Id, &comment.PostId, &comment.Body, &ts, &comment.UserId)
-		if err != nil {
-			err = errors.Join(utils.GetFunctionName(), err)
-			return Comments{}, err
-		}
-		t, err := utils.ConvertStringToTime(ts)
+		comment.FromCommentRow(&comment_row)
+		t, err := utils.ConvertStringToTime(comment.TimestampString)
 		if err != nil {
 			err = errors.Join(utils.GetFunctionName(), err)
 			return Comments{}, err

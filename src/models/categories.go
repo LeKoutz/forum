@@ -1,36 +1,24 @@
 package models
 
 import (
-	"errors"
-	"forum/src/utils"
+	"forum/src/db"
 )
 
 type Categories []Category
 
-func (c *Categories) GetAll() error {
+func (categories *Categories) GetAll() error {
 	var err error
-	*c, err = getAllCategories()
-	return err
-}
-
-func getAllCategories() (Categories, error) {
-	rows, err := db.Query(`SELECT id, name, description FROM categories`)
-	if err != nil {
-		err = errors.Join(utils.GetFunctionName(), err)
-		return nil, err
-	}
-	defer rows.Close()
-	var categories Categories
-	for rows.Next() {
-		var category Category
-		err = rows.Scan(&category.Id, &category.Name, &category.Description)
-		if err != nil {
-			err = errors.Join(utils.GetFunctionName(), err)
-			return nil, err
+	var categories_rows db.CategoriesRows
+	categories_rows, err = db.GetAllCategories()
+	for _, item := range categories_rows {
+		category := Category{
+			Id: item.Id,
+			Name: item.Name,
+			Description: item.Description,
 		}
-		categories = append(categories, category)
+		*categories = append(*categories, category)
 	}
-	return categories, nil
+	return err
 }
 
 func (c *Categories) IsEmpty() bool {
@@ -45,31 +33,15 @@ func (c *Categories) IsEmpty() bool {
 
 func (p *Post) GetCategories() error {
 	var err error
-	p.Categories, err = getCategoriesByPostId(p.Id)
-	return err
-}
-
-func getCategoriesByPostId(post_id int64) (Categories, error) {
-	var categories Categories
-	rows, err := db.Query(`
-	SELECT c.id, c.name, c.description
-	FROM categories c
-	JOIN posts_categories pc ON c.id = pc.category_id
-	WHERE pc.post_id = ?
-	`, post_id)
-	if err != nil {
-		err = errors.Join(utils.GetFunctionName(), err)
-		return Categories{}, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var category Category
-		err = rows.Scan(&category.Id, &category.Name, &category.Description)
-		if err != nil {
-			err = errors.Join(utils.GetFunctionName(), err)
-			return []Category{}, err
+	var categories_rows db.CategoriesRows
+	categories_rows, err = db.GetCategoriesByPostId(p.Id)
+	for _, item := range categories_rows {
+		category := Category{
+			Id: item.Id,
+			Name: item.Name,
+			Description: item.Description,
 		}
-		categories = append(categories, category)
+		p.Categories = append(p.Categories, category)
 	}
-	return categories, nil
+	return err
 }
