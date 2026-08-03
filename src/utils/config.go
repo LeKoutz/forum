@@ -1,5 +1,9 @@
 package utils
 
+import (
+	"os"
+)
+
 type Configuration struct {
 	DbPath string
 	Ip string
@@ -7,9 +11,13 @@ type Configuration struct {
 }
 
 func DefaultConfiguration() Configuration {
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
 	return Configuration{
 		DbPath: "./db.db",
-		Ip: "127.0.0.1",
-		Port: "8080",
+		Ip: "0.0.0.0",
+		Port: port,
 	}
 }
