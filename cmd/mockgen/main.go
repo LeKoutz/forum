@@ -1,4 +1,4 @@
-package main
+package mockgen
 
 import (
 	"os"
@@ -31,7 +31,7 @@ func mockGen(dbPath string) error {
 	return nil
 }
 
-func main() {
+func Run() {
 	db_path := "./db.db"
 	if len(os.Args) == 2 {
 		db_path = os.Args[1]
